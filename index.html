@@ -192,6 +192,7 @@ th+th,td+td{border-left:1px solid var(--line)}.export-root th+th,.export-root td
 @media(max-width:600px){h1{font-size:24px}.hero{grid-template-columns:minmax(0,1fr) auto;padding:18px}.hero .big{font-size:38px}.ring{width:96px;height:96px}table{font-size:13px}nav.tabs a{font-size:9.5px}}
 .t4{display:inline-block;min-width:40px;padding:0;border-radius:999px;font-weight:700;font-size:12.5px}.t4a{color:light-dark(#137a35,#7be29b)}.t4b{color:light-dark(#1557c0,#8fb8ff)}.t4c{color:light-dark(#b35c00,#ffc27a)}.t4d{color:light-dark(#c4221a,#ff8f8a)}.export-root .t4a{color:#137a35}.export-root .t4b{color:#1557c0}.export-root .t4c{color:#b35c00}.export-root .t4d{color:#c4221a}
 table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.stt td.sn,.export-root table.stt th.sn{position:static;width:28px;min-width:28px}
+.skh{padding:14px 16px;margin-bottom:12px}.skh .skn{font-weight:700;font-size:17px}.skh .skm{color:var(--sub);font-size:13px;margin-top:2px}.skh .sks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px}table.skt{width:100%;table-layout:fixed;font-size:13px}table.skt td,table.skt th{padding:8px 4px}table.skt td.nm,table.skt th.nm{width:40%;min-width:0;max-width:none;white-space:normal;position:static;padding-left:10px;font-size:12px}table.skt th:not(.nm){white-space:normal;font-size:11px}table.skt tr.skg td{text-align:left;padding-left:10px}nav.tabs a{white-space:nowrap;letter-spacing:-.2px}table.skt tr.skg td{background:light-dark(#e8eefb,#1f2a3d);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:light-dark(#1d3f7a,#a9c4ff);position:static}
 </style>
 </head>
 <body>
@@ -216,6 +217,7 @@ table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.s
   <a href="#nhan-vien" data-t="nhan-vien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Nhân viên</a>
   <a href="#thi-dua-st" data-t="thi-dua-st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg>Thi đua ST</a>
   <a href="#thi-dua-nv" data-t="thi-dua-nv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Thi đua NV</a>
+  <a href="#skst" data-t="skst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M5 12h3l2-3 2 5 2-2h5"/></svg>SKST</a>
 </nav>
 
 <div class="scrim" id="scrim" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
@@ -226,7 +228,7 @@ const SERVER = "Google Sheets";
 const DEFAULT_ID = "161v5CXZGvrNSUGx-2eYrYsP8YOykt1oFAQ8zWmCIS3U";
 const GIDS = {[DEFAULT_ID]:{"T.ĐUA NV":0,"DSNV":2036736262,"TARGET":1537449493,"KPI":434706110,"LK N.HÀNG":1019195514,"RT N.HÀNG":20261220,"LK DT N.VIÊN":1579902064,"RT DT N.VIÊN":852414570,"LK T.ĐUA ST":1585591822,"RT T.ĐUA ST":869463717}};
 const SHEETS = ["KPI","TARGET","LK N.HÀNG","RT N.HÀNG","LK T.ĐUA ST","RT T.ĐUA ST","LK DT N.VIÊN","RT DT N.VIÊN","T.ĐUA NV","DSNV"];
-const TABS = {"tong-quan":"Tổng quan","nganh-hang":"Ngành hàng","nhan-vien":"Nhân viên","thi-dua-st":"Thi đua siêu thị","thi-dua-nv":"Thi đua nhân viên"};
+const TABS = {"tong-quan":"Tổng quan","nganh-hang":"Ngành hàng","nhan-vien":"Nhân viên","thi-dua-st":"Thi đua siêu thị","thi-dua-nv":"Thi đua nhân viên","skst":"Sức khoẻ siêu thị"};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k,d){try{const v=localStorage.getItem("stdash:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("stdash:"+k,JSON.stringify(v))}catch{}}};
@@ -235,7 +237,7 @@ const S = {
   id: store.get("id", DEFAULT_ID), raw: {}, errors: {}, loading: false, source: "",
   mode: (m=>({kpi:m,ng:m,nv:m,st:m}))((store.get("mode",{kpi:"lk"})||{}).kpi==="rt"?"rt":"lk"),
   ngOpen: new Set(), ngHide: store.get("ngHide", []), stFilter: "all", progOpen: null,
-  sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
+  skCode: store.get("skCode",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
 };
 
 /* ---------- helpers ---------- */
@@ -277,11 +279,35 @@ async function fetchSheet(name, refresh){
   return parseCSV(await r.text());
 }
 
+const SK_ID = "1KLiy8BTtFpC-mUalApcb32GnJlv_PaJohZviU4sdMlU", SK_TAB = "SHOP CHIẾN";
+async function fetchSK(refresh){
+  const mcp = window.claude?.use ? await getMcp() : null;
+  if(mcp){
+    const res = await mcp.callTool(SERVER, "get_values", {spreadsheetId:SK_ID, range:`'${SK_TAB}'!A1:BG800`}, {cache:{staleTime:refresh?0:120000,gcTime:86400000,refresh:!!refresh}});
+    let p = res.payload; if(typeof p==="string"){ try{p=JSON.parse(p)}catch{} }
+    if(p && !p.values && Array.isArray(res.content)){ for(const b of res.content){ if(b.type==="text"){ try{const j=JSON.parse(b.text); if(j.values){p=j;break}}catch{} } } }
+    return (p&&p.values)||[];
+  }
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SK_ID}/export?format=csv&gid=0`, {cache:refresh?"no-store":"default"});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return parseCSV(await r.text());
+}
+function buildSK(rows){
+  const hr = findRow(rows, r=>String(r[6]||"").trim().toUpperCase()==="SIÊU THỊ"); if(hr<0) return null;
+  const H=rows[hr], G=rows[hr-1]||[], V=rows.slice(0,hr).find(r=>/NAM BỘ|VÙNG|MIỀN/i.test(String(r[6]||"")))||rows[1]||[];
+  const clean=x=>String(x||"").replace(/\s*\n\s*/g," ").replace(/\s+/g," ").trim();
+  const metrics=[]; let grp="";
+  for(let c=7;c<H.length;c++){ const h=clean(H[c]); if(G[c]&&clean(G[c])) grp=clean(G[c]); if(!h||/^\d+%$/.test(h)) continue; metrics.push({c,label:h,group:grp,region:String(V[c]??"").trim()}) }
+  const stores=[]; for(let i=hr+1;i<rows.length;i++){ const r=rows[i]||[]; const nm=String(r[6]||"").trim(); const m=nm.match(/^(\d+)\s*-\s*(.+)$/); if(m) stores.push({code:m[1],name:nm,short:m[2],tinhMoi:r[1],tinh:r[2],kenh:r[3],size:r[4],boss:r[5],row:r}) }
+  const title=clean((rows[hr-2]||[])[1]), date=clean((rows[hr-1]||[])[6]);
+  return {region:clean(V[6])||"Vùng", metrics, stores, title, date};
+}
+function skNum(x){ x=String(x??"").trim(); if(!x) return null; const f=x.match(/^(-?[\d.,]+)\s*\/\s*\d+$/); if(f) return parseFloat(f[1].replace(/,/g,"")); const n=parseFloat(x.replace(/[%,\s]/g,"")); return isFinite(n)?n:null }
 async function loadAll(refresh){
   if(S.loading) return; S.loading = true; $("#btnRefresh").classList.add("spin");
   if(!Object.keys(S.raw).length) $("#meta").textContent = "Đang tải dữ liệu…";
   S.errors = {};
-  await Promise.all(SHEETS.map(async n=>{ try{ S.raw[n] = await fetchSheet(n, refresh) }catch(e){ S.errors[n] = e?.message||e?.code||String(e) } }));
+  await Promise.all([...SHEETS.map(async n=>{ try{ S.raw[n] = await fetchSheet(n, refresh) }catch(e){ S.errors[n] = e?.message||e?.code||String(e) } }), (async()=>{ try{ S.sk = buildSK(await fetchSK(refresh)) }catch(e){ S.sk=null; S.errors["SKST"] = e?.message||e?.code||String(e) } })()]);
   S.loading = false; $("#btnRefresh").classList.remove("spin");
   build(); render();
 }
@@ -744,15 +770,34 @@ function render(keepScroll){
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current", a.dataset.t===t?"page":"false"));
   $("#title").textContent = TABS[t];
   if(!Object.keys(S.raw).length){ $("#view").innerHTML = S.loading||!S.id ? `<div class="skel"></div><div class="skel"></div><div class="skel"></div>` : welcome(); return }
-  const metaSrc = {"tong-quan":()=>{const b=D.kpi[S.mode.kpi==="lk"?0:1]; return b?b.sub:""},"nganh-hang":()=>D.ng[S.mode.ng].meta,"nhan-vien":()=>D.nv[S.mode.nv].meta,"thi-dua-st":()=>D.st[S.mode.st].meta,"thi-dua-nv":()=>D.td.meta}[t]();
+  const metaSrc = {"tong-quan":()=>{const b=D.kpi[S.mode.kpi==="lk"?0:1]; return b?b.sub:""},"nganh-hang":()=>D.ng[S.mode.ng].meta,"nhan-vien":()=>D.nv[S.mode.nv].meta,"thi-dua-st":()=>D.st[S.mode.st].meta,"thi-dua-nv":()=>D.td.meta,"skst":()=>S.sk?[S.sk.title,S.sk.date&&("Lũy kế đến "+S.sk.date)].filter(Boolean).join(" · "):""}[t]();
   $("#meta").textContent = metaSrc || " ";
-  { const m=S.mode.kpi, b=$("#btnMode"); b.hidden = t==="thi-dua-nv"; b.dataset.m=m; $("#modeTx").textContent = m==="lk"?"Lũy kế":"Realtime"; b.setAttribute("aria-label", (m==="lk"?"Đang xem Lũy kế":"Đang xem Realtime")+". Bấm để đổi"); }
-  const html = {"tong-quan":vKPI,"nganh-hang":vNG,"nhan-vien":vNV,"thi-dua-st":vST,"thi-dua-nv":vTD}[t]();
+  { const m=S.mode.kpi, b=$("#btnMode"); b.hidden = t==="thi-dua-nv"||t==="skst"; b.dataset.m=m; $("#modeTx").textContent = m==="lk"?"Lũy kế":"Realtime"; b.setAttribute("aria-label", (m==="lk"?"Đang xem Lũy kế":"Đang xem Realtime")+". Bấm để đổi"); }
+  const html = {"tong-quan":vKPI,"nganh-hang":vNG,"nhan-vien":vNV,"thi-dua-st":vST,"thi-dua-nv":vTD,"skst":vSK}[t]();
   const tws=[...document.querySelectorAll("#view .tw")].map(e=>[e.scrollLeft,e.scrollTop]);
   $("#view").innerHTML = html;
   if(keepScroll) document.querySelectorAll("#view .tw").forEach((e,i)=>{ if(tws[i]){ e.scrollLeft=tws[i][0]; e.scrollTop=tws[i][1] } });
   const g=document.querySelector("thead tr.g"); if(g) document.querySelector("#tdWrap")?.style.setProperty("--h1", g.offsetHeight+"px");
   if(keepScroll) scrollTo(0,y);
+}
+function vSK(){
+  const sk=S.sk; let h="";
+  if(S.errors["SKST"]) h+=`<div class="card empty">Không đọc được sheet SKST: ${esc(S.errors["SKST"])}</div>`;
+  if(!sk) return h||`<div class="card empty">Không tìm thấy bảng SKST.</div>`;
+  h += `<form class="srow" id="skForm" autocomplete="off"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="skq" type="search" inputmode="numeric" list="skList" placeholder="Nhập mã kho, ví dụ 5751" value="${esc(S.skCode)}"></label><button class="btn" type="submit" style="flex:none;padding:0 18px;height:44px">Xem</button><datalist id="skList">${sk.stores.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("")}</datalist></form>`;
+  const code=String(S.skCode||"").trim();
+  if(!code) return h+`<div class="card empty">Nhập mã kho để xem sức khoẻ siêu thị (${sk.stores.length} siêu thị trong ${esc(sk.region)}).</div>`;
+  const st=sk.stores.find(x=>x.code===code);
+  if(!st) return h+`<div class="card empty">Không tìm thấy mã kho <b>${esc(code)}</b> trong sheet SKST.</div>`;
+  let ok=0, tot=0;
+  const rows=sk.metrics.map(m=>{ const sv=String(st.row[m.c]??"").trim(), a=skNum(sv), b=skNum(m.region); const ev = a!=null&&b!=null&&/%|\//.test(sv+m.region) ? (a>b) : null; if(ev!=null){ tot++; if(ev) ok++ } return {...m, sv, ev} });
+  let body="", g=null, i=0;
+  rows.forEach(r=>{ if(r.group!==g){ g=r.group; body+=`<tr class="skg"><td colspan="4">${esc(g||"Khác")}</td></tr>` } i++;
+    body+=`<tr><td class="l nm">${esc(r.label)}</td><td class="c"><b>${esc(r.sv||"–")}</b></td><td class="c" style="color:var(--sub)">${esc(r.region||"–")}</td><td class="c">${r.ev==null?`<span style="color:var(--sub)">–</span>`:r.ev?`<b style="color:var(--green)">Đạt</b>`:`<b style="color:var(--red)">Không đạt</b>`}</td></tr>` });
+  h += `<div class="card skh"><div class="skn">${esc(st.name)}</div><div class="skm">${[st.tinh,st.kenh,st.size,st.boss].filter(Boolean).map(esc).join(" · ")}</div><div class="sks"><span><b style="color:var(--green)">${ok}</b> đạt</span><span><b style="color:var(--red)">${tot-ok}</b> không đạt</span><span>trên <b>${tot}</b> chỉ số so với ${esc(sk.region)}</span></div></div>`;
+  h += `<div class="tw"><table class="skt"><thead><tr><th class="l nm">Chỉ số</th><th class="c">Siêu thị</th><th class="c">${esc(sk.region)}</th><th class="c">Đánh giá</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  h += `<p class="note">Đạt khi chỉ số của siêu thị cao hơn ${esc(sk.region)}. Chỉ số không có số liệu vùng (giờ công, xếp hạng, TOP/BOTTOM…) không đánh giá.</p>`;
+  return h;
 }
 function welcome(){ return `<div class="welcome"><h2>Kết nối dữ liệu</h2><p style="color:var(--sub);margin:0 0 10px">Dán link Google Sheet báo cáo siêu thị để bắt đầu.</p><ol><li>Mở Cài đặt (biểu tượng bánh răng)</li><li>Dán link Google Sheet</li><li>Cho phép truy cập Google Sheets khi được hỏi</li></ol><button class="btn" data-open-settings>Nhập link Google Sheet</button>${Object.keys(S.errors).length?`<p class="err" style="margin-top:12px">Không đọc được dữ liệu: ${esc(Object.values(S.errors)[0])}</p>`:""}</div>` }
 
@@ -786,6 +831,8 @@ document.addEventListener("input", e=>{ if(e.target.id==="q"){ S.q=e.target.valu
 $("#btnRefresh").addEventListener("click", ()=>loadAll(true));
 $("#btnSettings").addEventListener("click", settings);
 $("#btnMode").addEventListener("click", ()=>{ const v=S.mode.kpi==="lk"?"rt":"lk"; Object.keys(S.mode).forEach(k=>S.mode[k]=v); store.set("mode",S.mode); render(true) });
+document.addEventListener("submit", e=>{ if(e.target.id==="skForm"){ e.preventDefault(); S.skCode=$("#skq").value.trim(); store.set("skCode",S.skCode); $("#skq").blur(); render(true) } });
+document.addEventListener("change", e=>{ if(e.target.id==="skq"){ const v=e.target.value.trim(); if(S.sk?.stores.some(x=>x.code===v)){ S.skCode=v; store.set("skCode",v); render(true) } } });
 addEventListener("hashchange", ()=>{ closeSheet(); render(); scrollTo(0,0) });
 addEventListener("claude:export", e=>{ const t=route(); if(t==="thi-dua-nv"&&D.td){ const ps=tdSelection(); e.detail?.setRows?.("#tdWrap table",[D.td.total,...D.td.rows].filter(Boolean).map(r=>{const o={"Nhân viên":r.name}; ps.forEach(p=>{const v=r.v[p.id]||{}; o[p.short+" TH"]=fmt(v.th); o[p.short+" Target"]=fmt(v.tg); o[p.short+" %HT"]=pct(v.ht,0); o[p.short+" %DKHT"]=pct(v.dk,0)}); return o})) } });
 
