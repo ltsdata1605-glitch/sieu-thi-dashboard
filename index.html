@@ -199,6 +199,7 @@ table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.s
 .skbt{display:flex;gap:6px;flex:none}.export-root,.export-root *{font-variant-numeric:normal!important;font-feature-settings:normal!important}.export-root .skc{background:#fff;border:1px solid #ffd2cf;border-radius:14px;padding:12px 14px}
 td.stc,th.stc{text-align:center!important}
 .bprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 12px}.bprog i{display:block;height:100%;width:0;background:var(--blue,#0a84ff);transition:width .2s}.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:46vh;overflow:auto}.bitem{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px;display:flex;flex-direction:column;gap:3px;align-items:center}.bitem img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:6px}.bitem span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nks-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}.nk{background:var(--card);border-radius:16px;padding:10px 12px;min-width:0}.nk0{opacity:.55}.nkn{font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nkv{font-size:21px;font-weight:800;letter-spacing:-.3px;margin:2px 0}.nkv small{font-size:12px;font-weight:600;color:var(--sub)}.nks{font-size:12px;color:var(--sub)}.nks b{color:var(--ink)}.nks b.up,.nks b.pos{color:var(--green)}.nks b.dn,.nks b.neg{color:var(--red)}
 </style>
 </head>
 <body>
@@ -247,7 +248,7 @@ const S = {
   id: store.get("id", DEFAULT_ID), raw: {}, errors: {}, loading: false, source: "",
   mode: (m=>({kpi:m,ng:m,nv:m,st:m}))((store.get("mode",{kpi:"lk"})||{}).kpi==="rt"?"rt":"lk"),
   ngOpen: new Set(), ngHide: store.get("ngHide", []), stFilter: "all", progOpen: null,
-  skId: store.get("skId", "1KLiy8BTtFpC-mUalApcb32GnJlv_PaJohZviU4sdMlU"), skGid: store.get("skGid", "0"), skCode: store.get("skCode",""), skCode2: store.get("skCode2",""), skCode3: store.get("skCode3",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
+  skId: store.get("skId", "1KLiy8BTtFpC-mUalApcb32GnJlv_PaJohZviU4sdMlU"), skGid: store.get("skGid", "0"), ngKpiOpen: store.get("ngKpiOpen", true), skCode: store.get("skCode",""), skCode2: store.get("skCode2",""), skCode3: store.get("skCode3",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
 };
 
 /* ---------- helpers ---------- */
@@ -367,7 +368,7 @@ function parseNG(rows){
   const ix = {sl:colIdx(H,"SỐ LƯỢNG"), dt:colIdx(H,"DOANH THU"), tt:colIdx(H,"% TỈ TRỌNG"), tb:colIdx(H,"TB 3"), ptt:colIdx(H,"% TT"), dk:colIdx(H,"DT DỰ KIẾN"), ts:colIdx(H,"DT TRẢ THẲNG"), tgp:colIdx(H,"DT TRẢ GÓP"), nt:colIdx(H,"DT NHẬP TRẢ"), ssg:colIdx(H,"SSG")};
   let cur=null;
   for(let i=h+1;i<rows.length;i++){ const r=rows[i]||[]; const n=String(r[0]||""); if(!n.trim()) continue;
-    const o={name:n.replace(/^\s*[-+]\s*/,"").replace(/^-?\d+\s*-\s*/,"").trim(), cells:r}; for(const k in ix) o[k]=ix[k]>=0?num(r[ix[k]]):null; o.pg = o.ts ? (o.tgp||0)/o.ts*100 : null;
+    const o={code:(n.match(/^\s*[-+]?\s*(-?\d+)\s*-/)||[])[1]||"", name:n.replace(/^\s*[-+]\s*/,"").replace(/^-?\d+\s*-\s*/,"").trim(), cells:r}; for(const k in ix) o[k]=ix[k]>=0?num(r[ix[k]]):null; o.pg = o.ts ? (o.tgp||0)/o.ts*100 : null;
     if(/^\s*Tổng/i.test(n)){ o.name="TỔNG"; o.lvl=0; o.tt=o.tt??100; out.total=o; continue }
     if(/^\s*\+/.test(n) && cur){ o.lvl=2; o.parent=cur.name; cur.kids.push(o) } else { o.lvl=1; o.kids=[]; cur=o; out.items.push(o) }
     out.flat.push(o) }
@@ -467,10 +468,20 @@ function colSheet(){
   <div class="list">${cols.map(c=>`<label class="li" style="cursor:pointer"><div class="t"><b style="font-size:16px">${esc(c.label)}</b></div><input type="checkbox" class="sw" data-colk="${c.k}" ${S.ngHide.includes(c.k)?"":"checked"} aria-label="Hiện cột ${esc(c.label)}"></label>`).join("")}</div>
   <button class="btn gray" data-colreset style="width:100%">Hiện tất cả cột</button>`);
 }
+const NG_KPI = [["7","iPhone"],["11","Phụ kiện Apple"],["5","Laptop"],["1","Smartphone"],["41","Sim DATA"],["19","Đồng hồ thời trang"],["14","Camera"],["12","Pin sạc dự phòng"],["18","Wearable"],["13","Tai nghe"],["17","Loa vi tính"],["38","Máy lọc nước"],["36","Dụng cụ nhà bếp"],["26","Tủ lạnh"],["20","Tivi"],["32","Máy lạnh"],["29","Máy giặt"],["30","Máy sấy lồng ngang"]];
+function ngKPI(ng){
+  const kids = ng.flat.filter(o=>o.lvl===2);
+  const card = ([c,lb])=>{ const o = kids.find(x=>x.code===c) || kids.find(x=>x.name.toLowerCase()===lb.toLowerCase());
+    if(!o) return `<div class="nk nk0"><div class="nkn">${esc(lb)}</div><div class="nkv">–</div><div class="nks">Chưa có dữ liệu</div></div>`;
+    return `<div class="nk"><div class="nkn">${esc(o.name)}</div><div class="nkv">${fmt(o.dt)}<small> tr</small></div><div class="nks">SL <b>${fmt(o.sl)}</b>${o.ssg!=null?` · SSG <b class="${signT(o.ssg)}">${signP(o.ssg)}</b>`:""}</div>${o.ptt!=null?`<div class="nks">vs TB 3T <b class="${signT(o.ptt)}">${signP(o.ptt)}</b></div>`:""}</div>` };
+  const open = S.ngKpiOpen!==false;
+  return `<div class="sec" style="cursor:pointer" data-ngkpi>Nhóm hàng trọng điểm <span style="margin-left:auto;font-size:13px;color:var(--blue,#0a84ff);font-weight:600">${open?"Thu gọn":"Xem"}</span></div>${open?`<div class="nks-g">${NG_KPI.map(card).join("")}</div>`:""}`;
+}
 function vNG(){
   const m=S.mode.ng, ng=D.ng[m];
   let h = "" + errBox([m==="lk"?"LK N.HÀNG":"RT N.HÀNG"]);
   const allOpen = ng.items.length && ng.items.every(x=>S.ngOpen.has(x.name));
+  h += ngKPI(ng);
   h += `<div class="tools"><span style="font-size:13px;color:var(--sub);flex:1">Chạm ngành để xem nhóm</span><button class="btn sm gray" data-ngall="${allOpen?0:1}">${allOpen?"Thu gọn tất cả":"Mở tất cả"}</button><button class="gbtn" id="btnNgCols" aria-label="Ẩn hiện cột" title="Ẩn / hiện cột"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15 4.5v15"/></svg></button><button class="gbtn" id="btnNgShot" aria-label="Xuất ảnh và chia sẻ" title="Xuất ảnh và chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div>`;
   const cols=ngCols().filter(c=>c.k==="name"||!S.ngHide.includes(c.k));
   if(!S.sort["ng"]) S.sort["ng"]={k:"dt",d:"desc"};
@@ -887,6 +898,7 @@ document.addEventListener("click", e=>{
   const t=e.target;
   const sg=t.closest("[data-seg]"); if(sg){ const n=sg.dataset.seg,v=sg.dataset.v; S.mode[n]=v; store.set("mode",S.mode); render(true); return }
   const na=t.closest("[data-ngall]"); if(na){ const ng=D.ng[S.mode.ng]; if(na.dataset.ngall==="1") ng.items.forEach(x=>S.ngOpen.add(x.name)); else S.ngOpen.clear(); render(true); return }
+  if(t.closest("[data-ngkpi]")){ S.ngKpiOpen = S.ngKpiOpen===false; store.set("ngKpiOpen",S.ngKpiOpen); render(true); return }
   const gn=t.closest("[data-gong]"); if(gn){ S.ngOpen.add(gn.dataset.gong); location.hash="nganh-hang"; return }
   const nr=t.closest("[data-ngrow]"); if(nr){ const n=nr.dataset.ngrow; S.ngOpen.has(n)?S.ngOpen.delete(n):S.ngOpen.add(n); render(true); return }
   const pr=t.closest("[data-prog]"); if(pr){ progSheet(pr.dataset.prog); return }
