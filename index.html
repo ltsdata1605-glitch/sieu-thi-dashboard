@@ -355,12 +355,25 @@ if(AUTO_POLL){
 }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!=="visible") return; try{ navigator.clearAppBadge?.() }catch{}
   if(AUTO_POLL && !S.loading && S.id && Date.now()-(S.lastPoll||0)>60e3) loadAll(true) });
+const PUSH_URL = "";  // địa chỉ Cloudflare Worker gửi thông báo đẩy
+const u8 = s=>{ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)) };
+async function pushSub(on){
+  if(!PUSH_URL) return "off";
+  const reg = await navigator.serviceWorker?.ready; if(!reg?.pushManager) return "nosup";
+  let sub = await reg.pushManager.getSubscription();
+  if(!on){ if(sub){ await fetch(PUSH_URL+"/unsubscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)}).catch(()=>{}); await sub.unsubscribe().catch(()=>{}) } return "off" }
+  if(!sub){ const {key} = await (await fetch(PUSH_URL+"/vapid")).json(); sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:u8(key)}) }
+  const r = await fetch(PUSH_URL+"/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)});
+  return r.ok ? "ok" : "fail";
+}
 async function enableNotify(){
   const st=$("#nstat"); const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if(!("Notification" in window)){ st.innerHTML = /iPhone|iPad/.test(navigator.userAgent)&&!standalone ? `<span class="err">Trên iPhone cần thêm app vào màn hình chính (iOS 16.4 trở lên) rồi mở app từ màn hình chính để bật thông báo.</span>` : `<span class="err">Trình duyệt này không hỗ trợ thông báo.</span>`; return }
-  if(store.get("notify",false) && Notification.permission==="granted"){ store.set("notify",false); st.textContent="Đã tắt thông báo."; $("#btnNotify").textContent="Bật thông báo"; return }
+  if(store.get("notify",false) && Notification.permission==="granted"){ store.set("notify",false); try{ await pushSub(false) }catch{} st.textContent="Đã tắt thông báo."; $("#btnNotify").textContent="Bật thông báo"; return }
   const r = await Notification.requestPermission();
   if(r==="granted"){ store.set("notify",true); st.innerHTML=`<span class="ok">Đã bật. App sẽ báo khi có dữ liệu mới.</span>`; $("#btnNotify").textContent="Tắt thông báo";
+    if(PUSH_URL){ st.innerHTML+=` <span>Đang đăng ký thông báo đẩy…</span>`; let pr="fail"; try{ pr=await pushSub(true) }catch(e){ console.warn(e) }
+      st.innerHTML = pr==="ok" ? `<span class="ok">Đã bật thông báo đẩy — iPhone sẽ báo khi có dữ liệu mới, kể cả khi app đã đóng.</span>` : `<span class="ok">Đã bật thông báo khi app đang mở.</span> <span class="err">Chưa đăng ký được thông báo đẩy (${pr}).</span>`; return }
     try{ const reg=await navigator.serviceWorker?.getRegistration(); reg?.showNotification("Báo cáo siêu thị",{body:"Thông báo đã được bật.",icon:"icon-192.png",tag:"stdash-test"})?.catch(()=>{}) }catch{} }
   else st.innerHTML=`<span class="err">Chưa được cấp quyền. Vào Cài đặt iPhone → Thông báo → Siêu thị để bật.</span>`;
 }
