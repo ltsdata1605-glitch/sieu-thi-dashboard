@@ -303,6 +303,7 @@ function buildSK(rows){
   return {region:clean(V[6])||"Vùng", metrics, stores, title, date};
 }
 function skNum(x){ x=String(x??"").trim(); if(!x) return null; const f=x.match(/^(-?[\d.,]+)\s*\/\s*\d+$/); if(f) return parseFloat(f[1].replace(/,/g,"")); const n=parseFloat(x.replace(/[%,\s]/g,"")); return isFinite(n)?n:null }
+function skFmt(x){ x=String(x??"").trim(); const m=x.match(/^(-?[\d.,]+)\s*%$/); return m?Math.round(parseFloat(m[1].replace(/,/g,"")))+"%":x }
 async function loadAll(refresh){
   if(S.loading) return; S.loading = true; $("#btnRefresh").classList.add("spin");
   if(!Object.keys(S.raw).length) $("#meta").textContent = "Đang tải dữ liệu…";
@@ -790,7 +791,7 @@ function vSK(){
   const st=sk.stores.find(x=>x.code===code);
   if(!st) return h+`<div class="card empty">Không tìm thấy mã kho <b>${esc(code)}</b> trong sheet SKST.</div>`;
   let ok=0, tot=0;
-  const rows=sk.metrics.map(m=>{ const sv=String(st.row[m.c]??"").trim(), a=skNum(sv), b=skNum(m.region); const ev = a!=null&&b!=null&&/%|\//.test(sv+m.region) ? (a>b) : null; if(ev!=null){ tot++; if(ev) ok++ } return {...m, sv, ev} });
+  const rows=sk.metrics.map(m=>{ const sv=skFmt(st.row[m.c]), rv=skFmt(m.region), a=skNum(sv), b=skNum(rv); const ev = a!=null&&b!=null&&/%|\//.test(sv+rv) ? (a>b) : null; if(ev!=null){ tot++; if(ev) ok++ } return {...m, sv, region:rv, ev} });
   let body="", g=null, i=0;
   rows.forEach(r=>{ if(r.group!==g){ g=r.group; body+=`<tr class="skg"><td colspan="4">${esc(g||"Khác")}</td></tr>` } i++;
     body+=`<tr><td class="l nm">${esc(r.label)}</td><td class="c"><b>${esc(r.sv||"–")}</b></td><td class="c" style="color:var(--sub)">${esc(r.region||"–")}</td><td class="c">${r.ev==null?`<span style="color:var(--sub)">–</span>`:r.ev?`<b style="color:var(--green)">Đạt</b>`:`<b style="color:var(--red)">Không đạt</b>`}</td></tr>` });
