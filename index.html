@@ -330,6 +330,15 @@ async function loadAll(refresh){
   const had = Object.keys(S.raw).length>0;
   if(!had){ $("#meta").textContent = "Đang tải dữ liệu…"; render() }
   const errs = {};
+  if(!window.claude?.use && PUSH_URL && S.id===DEFAULT_ID){
+    try{ const r=await fetch(PUSH_URL+"/data"+(refresh?"?fresh=1":""),{cache:"no-store"}); if(!r.ok) throw new Error("HTTP "+r.status); const d=await r.json();
+      for(const n of SHEETS) if(d.csv?.[n]!=null) S.raw[n]=parseCSV(d.csv[n]); else errs[n]="Không có trong cầu nối";
+      if(d.csv?.__SKST!=null && S.skId===d.skId){ S.skRows=parseCSV(d.csv.__SKST); S.sk=buildSK(S.skRows) }
+      if(S.skId!==d.skId) { try{ const rows=await fetchSK(refresh); S.skRows=rows; S.sk=buildSK(rows) }catch(e){ errs["SKST"]=e?.message||String(e) } }
+      S.source="Cầu nối Cloudflare"; S.errors=errs; S.cacheT=null; build(); render(true);
+      S.loading=false; $("#btnRefresh").classList.remove("spin"); S.lastPoll=Date.now(); saveCache(); checkNew(); return
+    }catch(e){ console.warn("bridge", e) }
+  }
   const skJob = (async()=>{ try{ const rows=await fetchSK(refresh); S.skRows=rows; S.sk = buildSK(rows) }catch(e){ if(!S.sk) S.sk=null; errs["SKST"] = e?.message||e?.code||String(e) } })();
   const fresh = {};
   await Promise.all(SHEETS.map(async n=>{ try{ fresh[n] = await fetchSheet(n, refresh) }catch(e){ errs[n] = e?.message||e?.code||String(e) } }));

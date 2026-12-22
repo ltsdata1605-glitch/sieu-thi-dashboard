@@ -1,6 +1,8 @@
 // Cloudflare Worker: gửi thông báo đẩy khi Google Sheet có giờ cập nhật mới.
-// Cần: KV namespace gắn tên SUBS; biến VAPID_PUBLIC, VAPID_PRIVATE (base64url), VAPID_SUBJECT (mailto: hoặc https:), SHEET_ID, GIDS (danh sách gid, cách nhau dấu phẩy).
-// Cron (ví dụ */5 * * * *) gọi scheduled() để kiểm tra sheet.
+// Đồng thời là cầu nối dữ liệu: gộp mọi tab Google Sheet thành 1 file /data để app tải nhanh.
+// Cần: KV namespace gắn tên SUBS; biến VAPID_PUBLIC, VAPID_PRIVATE (base64url), VAPID_SUBJECT,
+//   SHEET_ID, SHEETS (JSON {"tên tab": gid}), SK_ID, SK_GID (sheet Sức khoẻ siêu thị).
+// Cron (*/5 * * * *) gọi scheduled() để làm mới dữ liệu và gửi thông báo khi có giờ cập nhật mới.
 
 const enc = new TextEncoder();
 const b64u = {
@@ -51,22 +53,31 @@ async function sendPush(sub, data, env) {
 }
 
 // Đọc giờ "Cập nhật lúc / Chụp lúc hh:mm[:ss] dd/mm/yyyy" mới nhất trong các tab.
-const RX = /(?:Chụp lúc|Cập nhật(?: lúc)?)\s*([0-9:]+)(?:\s*[–-]\s*([0-9:]+))?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/;
-async function latestStamp(env) {
+const RX = /(?:Chụp lúc|Cập nhật(?: lúc)?)\s*([0-9:]+)(?:\s*[–-]\s*([0-9:]+))?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/g;
+function stampOf(texts) {
   let best = null;
-  for (const gid of String(env.GIDS || "").split(",").map(s => s.trim()).filter(Boolean)) {
-    try {
-      const r = await fetch(`https://docs.google.com/spreadsheets/d/${env.SHEET_ID}/export?format=csv&gid=${gid}`, { cf: { cacheTtl: 0 } });
-      if (!r.ok) continue;
-      const head = (await r.text()).slice(0, 4000);
-      for (const m of head.matchAll(new RegExp(RX, "g"))) {
-        const hm = (m[2] || m[1]).split(":").map(Number);
-        const key = `${m[5]}${m[4].padStart(2, "0")}${m[3].padStart(2, "0")}${String(hm[0]).padStart(2, "0")}${String(hm[1] || 0).padStart(2, "0")}${String(hm[2] || 0).padStart(2, "0")}`;
-        if (!best || key > best.key) best = { key, label: `${String(hm[0]).padStart(2, "0")}:${String(hm[1] || 0).padStart(2, "0")} ${m[3].padStart(2, "0")}/${m[4].padStart(2, "0")}` };
-      }
-    } catch {}
+  for (const t of texts) for (const m of String(t || "").slice(0, 4000).matchAll(RX)) {
+    const hm = (m[2] || m[1]).split(":").map(Number), p2 = x => String(x || 0).padStart(2, "0");
+    const key = `${m[5]}${p2(m[4])}${p2(m[3])}${p2(hm[0])}${p2(hm[1])}${p2(hm[2])}`;
+    if (!best || key > best.key) best = { key, label: `${p2(hm[0])}:${p2(hm[1])} ${p2(m[3])}/${p2(m[4])}` };
   }
   return best;
+}
+const csvUrl = (id, gid) => `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
+async function getCSV(id, gid) { const r = await fetch(csvUrl(id, gid), { cf: { cacheTtl: 0 } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.text() }
+// Tải lại toàn bộ sheet, lưu vào KV nếu có thay đổi. Trả về gói dữ liệu.
+async function refreshData(env) {
+  const sheets = JSON.parse(env.SHEETS || "{}"); const csv = {}; const errors = {};
+  await Promise.all([
+    ...Object.entries(sheets).map(async ([name, gid]) => { try { csv[name] = await getCSV(env.SHEET_ID, gid) } catch (e) { errors[name] = String(e.message || e) } }),
+    (async () => { if (!env.SK_ID) return; try { csv["__SKST"] = await getCSV(env.SK_ID, env.SK_GID || 0) } catch (e) { errors.__SKST = String(e.message || e) } })(),
+  ]);
+  const old = await env.SUBS.get("data", "json");
+  for (const k in errors) if (old?.csv?.[k]) csv[k] = old.csv[k]; // giữ bản cũ nếu tab lỗi
+  const sig = b64u.enc(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify(csv))));
+  const pack = { t: Date.now(), sheetId: env.SHEET_ID, skId: env.SK_ID, csv, errors, sig };
+  if (!old || old.sig !== sig) await env.SUBS.put("data", JSON.stringify(pack));
+  return pack;
 }
 async function broadcast(env, data) {
   const list = await env.SUBS.list({ prefix: "s:" }); let ok = 0, gone = 0;
@@ -77,9 +88,10 @@ async function broadcast(env, data) {
   return { ok, gone, total: list.keys.length };
 }
 async function check(env, force) {
-  const st = await latestStamp(env); if (!st) return { stamp: null };
+  const pack = await refreshData(env);
+  const st = stampOf(Object.entries(pack.csv).filter(([k]) => k !== "__SKST").map(([, v]) => v)); if (!st) return { stamp: null };
   const last = await env.SUBS.get("last");
-  await env.SUBS.put("last", st.key > (last || "") ? st.key : last);
+  if (st.key > (last || "")) await env.SUBS.put("last", st.key);
   if (!force && (!last || st.key <= last)) return { stamp: st, sent: false };
   const res = await broadcast(env, { title: "Báo cáo siêu thị", body: `Dữ liệu mới · cập nhật lúc ${st.label}. Mở app để xem.`, tag: "stdash-new" });
   return { stamp: st, sent: true, ...res };
@@ -104,7 +116,13 @@ export default {
       const r = await sendPush(saved, { title: "Báo cáo siêu thị", body: "Thông báo đẩy đã hoạt động ✅", tag: "stdash-test" }, env);
       return json({ status: r.status });
     }
-    if (u.pathname === "/status") { const st = await latestStamp(env); const n = (await env.SUBS.list({ prefix: "s:" })).keys.length; return json({ latest: st, last: await env.SUBS.get("last"), subscribers: n }) }
+    if (u.pathname === "/data") {
+      let body = u.searchParams.get("fresh") ? JSON.stringify(await refreshData(env)) : await env.SUBS.get("data");
+      if (!body) body = JSON.stringify(await refreshData(env));
+      return new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store", ...CORS } });
+    }
+    if (u.pathname === "/status") { const d = await env.SUBS.get("data", "json"); const n = (await env.SUBS.list({ prefix: "s:" })).keys.length;
+      return json({ dataAt: d && new Date(d.t).toISOString(), latest: d && stampOf(Object.values(d.csv)), last: await env.SUBS.get("last"), subscribers: n, errors: d?.errors }) }
     return json({ ok: true, service: "stdash-push" });
   },
   async scheduled(ev, env, ctx) { ctx.waitUntil(check(env, false)) },
