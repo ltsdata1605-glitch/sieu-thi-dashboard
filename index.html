@@ -194,7 +194,9 @@ th+th,td+td{border-left:1px solid var(--line)}.export-root th+th,.export-root td
 table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.stt td.sn,.export-root table.stt th.sn{position:static;width:28px;min-width:28px}
 .skh{padding:14px 16px;margin-bottom:12px}.skh .skn{font-weight:700;font-size:17px}.skh .skm{color:var(--sub);font-size:13px;margin-top:2px}.skh .sks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px}table.skt{width:100%;table-layout:fixed;font-size:13px}table.skt td,table.skt th{padding:8px 4px}table.skt .skn{width:28px;color:var(--sub);font-size:12px;padding:8px 2px}table.skt td:last-child{font-size:11.5px;white-space:normal;line-height:1.2}table.skt td.nm,table.skt th.nm{width:31%;min-width:0;max-width:none;white-space:normal;position:static;padding-left:10px;font-size:12px}table.skt th:not(.nm){white-space:normal;font-size:11px}table.skt tr.skg td{text-align:left;padding-left:10px}nav.tabs a{white-space:nowrap;letter-spacing:-.2px}table.skt tr.skg td{background:light-dark(#e8eefb,#1f2a3d);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:light-dark(#1d3f7a,#a9c4ff);position:static}
 .skc{padding:12px 14px;margin-bottom:12px;border:1px solid light-dark(#ffd2cf,#5a2a28)}.skch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}.skch .gbtn{flex:none;width:36px;height:36px}.skcg{margin-top:10px;font-weight:700;font-size:13px;color:light-dark(#1d3f7a,#a9c4ff)}.skcg span{color:var(--sub);font-weight:500}.skc ol{margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.45}.skc li{margin:3px 0}
-#skForm{flex-wrap:wrap}#skForm .search{flex:1 1 100%}#skForm .search.sk2{flex:1 1 calc(50% - 5px);padding-left:12px}.skcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}.skcmp .card{padding:10px;margin:0;min-width:0}.skcn{font-weight:800;font-size:16px}.skcs{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skcv{font-size:13px;margin-top:4px}table.skx td.nm,table.skx th.nm{width:34%}
+#skForm{flex-wrap:wrap}#skForm .search{flex:1 1 calc(100% - 56px)}#skForm .gbtn{flex:none}#skForm .search.sk2{flex:1 1 calc(50% - 5px);padding-left:12px}.skcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}.skcmp .card{padding:10px;margin:0;min-width:0}.skcn{font-weight:800;font-size:16px}.skcs{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skcv{font-size:13px;margin-top:4px}table.skx td.nm,table.skx th.nm{width:34%}
+.export-root .skh,.export-root .skcmp .card{background:#f4f6fb;border-radius:14px;box-shadow:none}.export-root .skcmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.export-root table.skt{width:100%;table-layout:fixed}.export-root table.skt td.nm,.export-root table.skt th.nm{position:static}.export-root table.skt tr.skg td{background:#e8eefb;color:#1d3f7a}
+.skbt{display:flex;gap:6px;flex:none}.export-root,.export-root *{font-variant-numeric:normal!important;font-feature-settings:normal!important}.export-root .skc{background:#fff;border:1px solid #ffd2cf;border-radius:14px;padding:12px 14px}
 </style>
 </head>
 <body>
@@ -678,6 +680,27 @@ async function nvShot(btn){
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
+async function skcShot(btn){
+  const card=document.querySelector("#view .skc"); if(!card) return;
+  btn.disabled=true; btn.classList.add("spin");
+  try{
+    const st=S.sk.stores.find(x=>x.code===S.skCode); const c=card.cloneNode(true); c.querySelectorAll(".skbt").forEach(e=>e.remove());
+    const blob = await makeImage(`<div style="width:380px"><h3 style="font-size:19px">Nhận xét SKST · ${esc(st?st.code:"")}</h3><p>${esc(st?String(st.short).split(" - ").pop():"")} · ${esc(S.sk.date?("Lũy kế đến "+S.sk.date):"")}</p>${c.outerHTML}</div>`);
+    showShot(blob, `nhan-xet-skst-${S.skCode}.png`, "Nhận xét SKST", true);
+  }catch(e){ alertBox(e.message||String(e)) }
+  finally{ btn.disabled=false; btn.classList.remove("spin") }
+}
+async function skShot(btn){
+  const tb=document.querySelector("#view table.skt"); if(!tb){ toast("Nhập mã kho trước khi xuất ảnh"); return }
+  btn.disabled=true; btn.classList.add("spin");
+  try{
+    const head=document.querySelector("#view .skh, #view .skcmp"); const sk=S.sk;
+    const codes=[...document.querySelectorAll("#view table.skt thead th")].length>6;
+    const blob = await makeImage(`<div class="skx-exp" style="width:${codes?560:520}px"><h3>Sức khoẻ siêu thị · so với ${esc(sk.region)}</h3><p>${esc([sk.title,sk.date&&("Lũy kế đến "+sk.date)].filter(Boolean).join(" · "))}</p>${head?`<div style="margin-bottom:12px">${head.outerHTML}</div>`:""}${tb.outerHTML}</div>`);
+    showShot(blob, `skst-${[S.skCode,S.skCode2,S.skCode3].filter(Boolean).join("-")}.png`, "Sức khoẻ siêu thị", true);
+  }catch(e){ alertBox(e.message||String(e)) }
+  finally{ btn.disabled=false; btn.classList.remove("spin") }
+}
 async function stShot(btn){
   btn.disabled=true; btn.classList.add("spin");
   try{
@@ -787,7 +810,7 @@ function vSK(){
   const sk=S.sk; let h="";
   if(S.errors["SKST"]) h+=`<div class="card empty">Không đọc được sheet SKST: ${esc(S.errors["SKST"])}</div>`;
   if(!sk) return h||`<div class="card empty">Không tìm thấy bảng SKST.</div>`;
-  h += `<form class="srow" id="skForm" autocomplete="off"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="skq" data-skk="skCode" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 1, ví dụ 5751" value="${esc(S.skCode)}"></label><label class="search sk2"><input id="skq2" data-skk="skCode2" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 2" value="${esc(S.skCode2)}"></label><label class="search sk2"><input id="skq3" data-skk="skCode3" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 3" value="${esc(S.skCode3)}"></label><datalist id="skList">${sk.stores.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("")}</datalist></form>`;
+  h += `<form class="srow" id="skForm" autocomplete="off"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="skq" data-skk="skCode" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 1, ví dụ 5751" value="${esc(S.skCode)}"></label><button class="gbtn" id="btnSkShot" type="button" aria-label="Xuất ảnh và chia sẻ" title="Xuất ảnh và chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button><label class="search sk2"><input id="skq2" data-skk="skCode2" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 2" value="${esc(S.skCode2)}"></label><label class="search sk2"><input id="skq3" data-skk="skCode3" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 3" value="${esc(S.skCode3)}"></label><datalist id="skList">${sk.stores.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("")}</datalist></form>`;
   const code=String(S.skCode||"").trim();
   if(!code) return h+`<div class="card empty">Nhập mã kho để xem sức khoẻ siêu thị (${sk.stores.length} siêu thị trong ${esc(sk.region)}).</div>`;
   const st=sk.stores.find(x=>x.code===code);
@@ -804,7 +827,7 @@ function vSK(){
   if(bad.length){ const grp=[...new Set(bad.map(r=>r.group))];
     const AC=/(?<![\p{L}])(ict|ce|ssg|dtqđ|dtqd|bh|mwg|mln|psdp|nlmt|sim|top|s\.l)(?![\p{L}])/giu; const lbl=t=>(t.charAt(0)+t.slice(1).toLowerCase()).replace(AC,m=>m.toUpperCase());
     const u=r=>r.cnt?" nhóm":"%"; const line=r=>`<li><b>${esc(lbl(r.label))}</b>: ${esc(r.sv)} / vùng ${esc(r.region)} · ${r.gap>0?`thiếu <b style="color:var(--red)">${fmt(r.gap,0)}${u(r)}</b>`:"bằng vùng"} → cần <b>+${fmt(r.gap+1,0)}${u(r)}</b></li>`;
-    h += `<div class="card skc"><div class="skch"><span>⚠️ ${bad.length} chỉ số chưa đạt so với ${esc(sk.region)}</span><button class="gbtn" id="btnSkCopy" aria-label="Copy nhận xét" title="Copy nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>${grp.map(g=>{ const it=bad.filter(r=>r.group===g).sort((x,y)=>y.gap-x.gap); return `<div class="skcg">${esc(lbl(g||"Khác"))} <span>(${it.length})</span></div><ol>${it.map(line).join("")}</ol>` }).join("")}</div>`;
+    h += `<div class="card skc"><div class="skch"><span>⚠️ ${bad.length} chỉ số chưa đạt so với ${esc(sk.region)}</span><span class="skbt"><button class="gbtn" id="btnSkcShot" aria-label="Xuất ảnh nhận xét" title="Xuất ảnh nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button><button class="gbtn" id="btnSkCopy" aria-label="Copy nhận xét" title="Copy nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></span></div>${grp.map(g=>{ const it=bad.filter(r=>r.group===g).sort((x,y)=>y.gap-x.gap); return `<div class="skcg">${esc(lbl(g||"Khác"))} <span>(${it.length})</span></div><ol>${it.map(line).join("")}</ol>` }).join("")}</div>`;
     S.skText = `📌 SKST ${st.name}\nĐạt ${ok}/${tot} chỉ số so với ${sk.region}\n\n⚠️ ${bad.length} chỉ số chưa đạt:\n` + grp.map(g=>`\n▸ ${lbl(g||"Khác")}\n`+bad.filter(r=>r.group===g).sort((x,y)=>y.gap-x.gap).map((r,k)=>`${k+1}. ${lbl(r.label)}: ${r.sv} / vùng ${r.region} → cần +${fmt(r.gap+1,0)}${r.cnt?" nhóm":"%"}`).join("\n")).join("\n") + `\n\nCả team tập trung cải thiện các chỉ số trên để vượt vùng! 💪`;
   } else { S.skText=""; h += `<div class="card skc"><div class="skch"><span>🎉 Tất cả chỉ số đều cao hơn ${esc(sk.region)}</span></div></div>` }
   h += `<div class="tw"><table class="skt"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th><th class="c">Siêu thị</th><th class="c">${esc(sk.region)}</th><th class="c">+/- Vùng</th><th class="c">Đánh giá</th></tr></thead><tbody>${body}</tbody></table></div>`;
@@ -840,6 +863,8 @@ document.addEventListener("click", e=>{
   if(t.closest("#btnNgCols")){ colSheet(); return }
   if(t.closest("[data-colreset]")){ S.ngHide=[]; store.set("ngHide",S.ngHide); colSheet(); render(true); return }
   if(t.closest("[data-tdc]")){ tdCopy(t.closest("[data-tdc]").dataset.tdc); return }
+  if(t.closest("#btnSkcShot")){ skcShot(t.closest("#btnSkcShot")); return }
+  if(t.closest("#btnSkShot")){ skShot(t.closest("#btnSkShot")); return }
   if(t.closest("#btnStShot")){ stShot(t.closest("#btnStShot")); return }
   if(t.closest("#btnNvCopy")){ nvCopy(); return }
   if(t.closest("#btnSkCopy")){ (async()=>{ if(S.skText&&await copyText(S.skText)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else toast("Không copy được") })(); return }
