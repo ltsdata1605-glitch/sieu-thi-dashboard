@@ -786,7 +786,7 @@ function tdFilterSheet(){
   <div class="tools"><button class="btn sm gray" data-tdfall="1">Chọn tất cả</button><button class="btn sm gray" data-tdfall="0">Bỏ chọn</button></div>
   <div class="list" style="max-height:52vh;overflow:auto">${inG.map(p=>`<label class="li" style="cursor:pointer" data-tdfn="${esc((p.short+" "+p.group).toLowerCase())}"><i class="pgd${td.progs.indexOf(p)%8}" style="width:12px;height:12px;border-radius:50%;flex:none"></i><div class="t" style="flex:1"><b style="font-size:15px">${esc(p.short)}</b><span style="font-size:12px;color:var(--sub)">${esc(p.group)}${p.unit?` · ${esc(p.unit)}`:""}</span></div><input type="checkbox" class="sw" data-tdfk="${p.id}" ${!set||set.has(p.id)?"checked":""} aria-label="${esc(p.short)}"></label>`).join("")}</div>
   <button class="btn" data-tdfok style="width:100%">Áp dụng</button>`);
-  const q=$("#tdfq"); q?.addEventListener("input",()=>{ const v=q.value.trim().toLowerCase(); document.querySelectorAll("[data-tdfn]").forEach(l=>l.hidden = !!v && !l.dataset.tdfn.includes(v)) });
+  const nz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"); const q=$("#tdfq"); q?.addEventListener("input",()=>{ const v=nz(q.value.trim()); document.querySelectorAll("[data-tdfn]").forEach(l=>{ l.style.display = v && !nz(l.dataset.tdfn).includes(v) ? "none" : "" }) });
 }
 function alertBox(msg){ openSheet(`<div class="grab"></div><div class="sh"><h2>Có lỗi</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p>${esc(msg)}</p>`) }
 
