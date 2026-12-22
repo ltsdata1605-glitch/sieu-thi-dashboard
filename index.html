@@ -236,7 +236,11 @@ const SHEETS = ["KPI","TARGET","LK N.HÀNG","RT N.HÀNG","LK T.ĐUA ST","RT T.Đ
 const TABS = {"tong-quan":"Tổng quan","nganh-hang":"Ngành hàng","nhan-vien":"Nhân viên","thi-dua-st":"Thi đua siêu thị","thi-dua-nv":"Thi đua nhân viên","skst":"Sức khoẻ siêu thị"};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const store = {get(k,d){try{const v=localStorage.getItem("stdash:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("stdash:"+k,JSON.stringify(v))}catch{}}};
+const store = {
+  ck(k){ try{ const m=document.cookie.match(new RegExp("(?:^|; )stdash_"+k+"=([^;]*)")); return m?decodeURIComponent(m[1]):null }catch{ return null } },
+  get(k,d){ let v=null; try{ v=localStorage.getItem("stdash:"+k) }catch{} if(v==null) v=this.ck(k); if(v==null) return d; try{ return JSON.parse(v) }catch{ return d } },
+  set(k,v){ const j=JSON.stringify(v); try{ localStorage.setItem("stdash:"+k,j) }catch{} try{ document.cookie="stdash_"+k+"="+encodeURIComponent(j)+";max-age=31536000;path=/;SameSite=Lax" }catch{} try{ window.storage?.set?.("stdash:"+k,j) }catch{} }
+};
 
 const S = {
   id: store.get("id", DEFAULT_ID), raw: {}, errors: {}, loading: false, source: "",
@@ -791,7 +795,7 @@ function tdFilterSheet(){
 function alertBox(msg){ openSheet(`<div class="grab"></div><div class="sh"><h2>Có lỗi</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p>${esc(msg)}</p>`) }
 
 /* ---------- render & events ---------- */
-function route(){ const t=(location.hash||"").slice(1); return TABS[t]?t:"tong-quan" }
+function route(){ const t=(location.hash||"").slice(1); if(TABS[t]){ store.set("tab",t); return t } const l=store.get("tab","tong-quan"); return TABS[l]?l:"tong-quan" }
 function render(keepScroll){
   const t = route(); const y = scrollY;
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current", a.dataset.t===t?"page":"false"));
