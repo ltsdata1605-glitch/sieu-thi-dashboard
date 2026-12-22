@@ -191,6 +191,7 @@ th+th,td+td{border-left:1px solid var(--line)}.export-root th+th,.export-root td
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:600px){h1{font-size:24px}.hero{grid-template-columns:minmax(0,1fr) auto;padding:18px}.hero .big{font-size:38px}.ring{width:96px;height:96px}table{font-size:13px}nav.tabs a{font-size:9.5px}}
 .t4{display:inline-block;min-width:40px;padding:0;border-radius:999px;font-weight:700;font-size:12.5px}.t4a{color:light-dark(#137a35,#7be29b)}.t4b{color:light-dark(#1557c0,#8fb8ff)}.t4c{color:light-dark(#b35c00,#ffc27a)}.t4d{color:light-dark(#c4221a,#ff8f8a)}.export-root .t4a{color:#137a35}.export-root .t4b{color:#1557c0}.export-root .t4c{color:#b35c00}.export-root .t4d{color:#c4221a}
+table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.stt td.sn,.export-root table.stt th.sn{position:static;width:28px;min-width:28px}
 </style>
 </head>
 <body>
@@ -372,10 +373,10 @@ function sortRows(rows, key, cols){
 function thSort(key,c,extra=""){ const st=S.sort[key]; const a = st&&st.k===c.k ? (st.d==="asc"?"ascending":"descending") : "none"; return `<th class="s ${c.cls||""} ${extra}" data-sk="${key}" data-k="${esc(c.k)}" aria-sort="${a}" tabindex="0" scope="col">${c.hl||esc(c.label)}</th>` }
 function table(key, cols, rows, opts={}){
   rows = sortRows(rows, key, cols);
-  const head = `<tr>${cols.map(c=>thSort(key,c)).join("")}</tr>`;
-  const tr = (r,cls="") => `<tr class="${cls}" ${opts.rowAttr?opts.rowAttr(r):""}>${cols.map(c=>`<td class="${c.cls||""}">${c.html?c.html(r):esc(c.fmt?c.fmt((c.get||(x=>x[c.k]))(r)):r[c.k])}</td>`).join("")}</tr>`;
-  const body = (opts.top?tr(opts.top,"tot"):"") + rows.map(r=>tr(r)).join("");
-  return `<div class="tw"><table><thead>${head}</thead><tbody>${body||`<tr><td class="empty" colspan="${cols.length}">Không có dữ liệu</td></tr>`}</tbody></table></div>`;
+  const head = `<tr>${opts.stt?`<th class="sn">#</th>`:""}${cols.map(c=>thSort(key,c)).join("")}</tr>`;
+  const tr = (r,cls="",i) => `<tr class="${cls}" ${opts.rowAttr?opts.rowAttr(r):""}>${opts.stt?`<td class="sn">${i==null?"":i+1}</td>`:""}${cols.map(c=>`<td class="${c.cls||""}">${c.html?c.html(r):esc(c.fmt?c.fmt((c.get||(x=>x[c.k]))(r)):r[c.k])}</td>`).join("")}</tr>`;
+  const body = (opts.top?tr(opts.top,"tot"):"") + rows.map((r,i)=>tr(r,"",i)).join("");
+  return `<div class="tw"><table${opts.stt?' class="stt"':""}><thead>${head}</thead><tbody>${body||`<tr><td class="empty" colspan="${cols.length+(opts.stt?1:0)}">Không có dữ liệu</td></tr>`}</tbody></table></div>`;
 }
 document.addEventListener("click", e=>{ const th=e.target.closest("th[data-sk]"); if(th) toggleSort(th) });
 document.addEventListener("keydown", e=>{ const th=e.target.closest?.("th[data-sk]"); if(th&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); toggleSort(th) } });
@@ -456,7 +457,7 @@ function vNV(){
   const htNV = r => tNV && r.dt!=null ? r.dt/tNV*100 : null;
   const lo=(v,a)=>v!=null&&a!=null&&v<a?' class="cr"':"";
   const tgC=v=>v==null?"":v<40?' class="cdr"':v<50?' class="cr"':' class="cg"';
-  const cols=[{k:"name",label:"Nhân viên",cls:"l nm",html:r=>`${esc(r.name)}`,get:r=>r.name},
+  const cols=[{k:"name",label:"Nhân viên",cls:"c nm",html:r=>`${esc(r.name)}`,get:r=>r.name},
     {k:"sl",label:"SL",cls:"c",html:r=>`<span${lo(r.sl,aSL)}>${fmt(r.sl)}</span>`,get:r=>r.sl},
     {k:"dt",label:"DT QĐ",cls:"c",html:r=>`<b${lo(r.dt,aDT)}>${fmt(r.dt)}</b>`,get:r=>r.dt},
     {k:"tgt",label:"Target",cls:"c",html:r=>fmt(tNV,0),get:()=>tNV},
@@ -467,9 +468,9 @@ function vNV(){
   if(!S.sort["nv"]) S.sort["nv"]={k:"dt",d:"desc"};
   { const n=nv.items.length, avg=n?nv.total/n:null; const T = D.target ? (m==="lk" ? D.target : D.target/(D.days?.total||30)) : null; const ht = T? nv.total/T*100 : null; const dk = ht!=null && m==="lk" ? ht*D.factor : null;
     const ic1=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 18l5-6 4 3 7-9"/></svg>`, ic2=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/></svg>`;
-    h += `<div class="kcs"><div class="kc a"><div class="kh"><span class="ki">${ic1}</span>Tổng DT ${m==="lk"?"lũy kế":"hôm nay"}</div><div class="kv">${fmt(nv.total)}<small>tr</small></div><div class="ks"><span><b>${n}</b> nhân viên</span>${T&&dk!=null?`<span class="kdk">Dự kiến <b>${fmt(nv.total*D.factor)}</b> tr · <b>${pct(dk,0)}</b></span>`:""}</div>${T?`<div class="kt"><div class="ktr"><span>Target <b>${fmt(T)}</b> · HT <b>${pct(ht,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,ht||0)}%"></i>${m==="lk"?`<em style="left:${Math.min(100,100/D.factor)}%"></em>`:""}</div></div>`:""}</div>
+    h += `<div class="kcs"><div class="kc a"><div class="kh"><span class="ki">${ic1}</span>Tổng DT ${m==="lk"?"lũy kế":"hôm nay"}</div><div class="kv">${fmt(nv.total)}<small>tr</small></div><div class="ks">${T&&dk!=null?`<span class="kdk">Dự kiến <b>${fmt(nv.total*D.factor)}</b> tr · <b>${pct(dk,0)}</b></span>`:""}</div>${T?`<div class="kt"><div class="ktr"><span>Target <b>${fmt(T)}</b> · HT <b>${pct(ht,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,ht||0)}%"></i>${m==="lk"?`<em style="left:${Math.min(100,100/D.factor)}%"></em>`:""}</div></div>`:""}</div>
       <div class="kc c"><div class="kh"><span class="ki">${ic2}</span>TB / nhân viên</div><div class="kv">${fmt(avg)}<small>tr</small></div><div class="ks">${(t=>t?`<span style="display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cao nhất: <b>${esc(t.name)}</b> · <b>${fmt(t.dt)}</b></span>`:"")(nv.items.reduce((a,x)=>(x.dt||0)>(a?.dt||0)?x:a,null))}</div>${T&&n?`<div class="kt"><div class="ktr"><span>Target/NV <b>${fmt(T/(D.dsnv.size||n))}</b> · HT <b>${pct(avg/(T/(D.dsnv.size||n))*100,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,avg/(T/(D.dsnv.size||n))*100)}%"></i></div></div>`:""}</div></div><div style="height:10px"></div>`; }
-  h += table("nv", cols, rows, {rowAttr:r=>`data-emp="${esc(r.code)}"`});
+  h += table("nv", cols, rows, {stt:true, rowAttr:r=>`data-emp="${esc(r.code)}"`});
   h += `<p class="note">Chỉ hiện ${D.dsnv.size?`${D.dsnv.size} nhân viên trong sheet DSNV`:"tất cả nhân viên (DSNV trống)"}${nv.hidden?` · ẩn ${nv.hidden} người ngoài DSNV`:""}. Target = target tháng chia đều cho nhân viên${m==="lk"?"":" và số ngày trong tháng"}. Chữ đỏ: thấp hơn trung bình nhân viên. Trả góp: đỏ đậm &lt;40%, đỏ &lt;50%, xanh ≥50%.${m==="lk"?" % Thi đua = số ngành thi đua dự kiến đạt 100% / số ngành có target.":""} Chạm một dòng để xem chi tiết.</p>`;
   return h;
 }
@@ -640,9 +641,9 @@ async function nvShot(btn){
   btn.disabled=true; btn.classList.add("spin");
   try{
     const m=S.mode.nv, nv=D.nv[m], tb=document.querySelector("#view .tw table"); const lbl=m==="lk"?"Lũy kế":"Realtime";
-    const kc=document.querySelector("#view .kcs"); const W=500;
-    const cw={name:128,sl:42,dt:54,tgt:56,ht:46,dkn:50,ptg:52,tdr:52};
-    let tbl=""; if(tb){ const t=tb.cloneNode(true); t.classList.add("nvx"); const ks=[...t.querySelectorAll("thead th")].map(th=>th.dataset.k); const cg=document.createElement("colgroup"); ks.forEach(k=>{const c=document.createElement("col"); c.style.width=(cw[k]||50)+"px"; cg.appendChild(c)}); t.insertBefore(cg,t.firstChild); tbl=t.outerHTML }
+    const kc=document.querySelector("#view .kcs"); const W=528;
+    const cw={stt:28,name:128,sl:42,dt:54,tgt:56,ht:46,dkn:50,ptg:52,tdr:52};
+    let tbl=""; if(tb){ const t=tb.cloneNode(true); t.classList.add("nvx"); const ks=[...t.querySelectorAll("thead th")].map(th=>th.dataset.k||"stt"); const cg=document.createElement("colgroup"); ks.forEach(k=>{const c=document.createElement("col"); c.style.width=(cw[k]||50)+"px"; cg.appendChild(c)}); t.insertBefore(cg,t.firstChild); tbl=t.outerHTML }
     const blob = await makeImage(`<div style="width:${W}px"><h3>Doanh thu nhân viên · ${lbl}</h3><p>${esc(shortMeta(nv.meta))} · Đơn vị: triệu đồng · Đỏ: dưới trung bình</p>${kc?`<div style="margin-bottom:14px">${kc.outerHTML}</div>`:""}${tbl}</div>`);
     showShot(blob, `nhan-vien-${m}.png`, `Nhân viên · ${lbl}`, true);
   }catch(e){ alertBox(e.message||String(e)) }
