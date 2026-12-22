@@ -38,7 +38,7 @@ header.top{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top)
 .gbtn.spin svg{animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .crumb{font-size:13px;color:var(--sub);font-weight:500;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .gbtn,.bar .mbtn{flex:none}
-h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:4px 0 2px;font-weight:700}
+h1{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{color:var(--sub);font-size:13px;margin:0 0 14px}
 .seg{display:flex;background:light-dark(#e4e4ea,#1c1c1e);border-radius:12px;padding:3px;gap:2px;margin:0 0 14px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 6px;font-size:14px;font-weight:600;color:var(--sub);min-height:36px}
@@ -189,13 +189,13 @@ th+th,td+td{border-left:1px solid var(--line)}.export-root th+th,.export-root td
 .export-root th:after{content:none!important}.export-root .tw-ar{display:none}.export-root tr.kid td{background:#f7f7fa}.export-root th,.export-root td{border-bottom:1px solid #e3e3e8;color:#0b0b0f}
 .export-root .up{color:#1a9e45}.export-root .dn{color:#e0281e}.export-root .mid{color:#d97706}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:600px){h1{font-size:30px}.hero{grid-template-columns:minmax(0,1fr) auto;padding:18px}.hero .big{font-size:38px}.ring{width:96px;height:96px}table{font-size:13px}nav.tabs a{font-size:9.5px}}
+@media(max-width:600px){h1{font-size:24px}.hero{grid-template-columns:minmax(0,1fr) auto;padding:18px}.hero .big{font-size:38px}.ring{width:96px;height:96px}table{font-size:13px}nav.tabs a{font-size:9.5px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <div class="bar">
-    <span class="crumb" id="crumb">Siêu thị</span>
+    <h1 id="title">Tổng quan</h1>
     <span class="sp"></span>
     <button class="mbtn" id="btnMode" aria-label="Đổi Lũy kế / Realtime"><span class="mdot"></span><span id="modeTx">Lũy kế</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
     <button class="gbtn" id="btnRefresh" aria-label="Tải lại dữ liệu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
@@ -204,7 +204,6 @@ th+th,td+td{border-left:1px solid var(--line)}.export-root th+th,.export-root td
 </div></header>
 
 <main class="wrap" id="app">
-  <h1 id="title">Tổng quan</h1>
   <p class="meta" id="meta">Đang kết nối Google Sheet…</p>
   <div id="view"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </main>
@@ -368,7 +367,7 @@ function sortRows(rows, key, cols){
   const get = col.get||(r=>r[col.k]);
   return rows.slice().sort((a,b)=>{ const x=get(a), y=get(b); if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; const r = typeof x==="string"? x.localeCompare(y,"vi") : x-y; return st.d==="asc"?r:-r });
 }
-function thSort(key,c,extra=""){ const st=S.sort[key]; const a = st&&st.k===c.k ? (st.d==="asc"?"ascending":"descending") : "none"; return `<th class="s ${c.cls||""} ${extra}" data-sk="${key}" data-k="${esc(c.k)}" aria-sort="${a}" tabindex="0" scope="col">${c.html||esc(c.label)}</th>` }
+function thSort(key,c,extra=""){ const st=S.sort[key]; const a = st&&st.k===c.k ? (st.d==="asc"?"ascending":"descending") : "none"; return `<th class="s ${c.cls||""} ${extra}" data-sk="${key}" data-k="${esc(c.k)}" aria-sort="${a}" tabindex="0" scope="col">${c.hl||esc(c.label)}</th>` }
 function table(key, cols, rows, opts={}){
   rows = sortRows(rows, key, cols);
   const head = `<tr>${cols.map(c=>thSort(key,c)).join("")}</tr>`;
@@ -508,7 +507,7 @@ function tdTableHTML(progs, forExport, allP){
   const td=D.td; const key="td"; allP=allP||progs;
   const nBad = r => allP.filter(p=>{const v=r.v[p.id]; return v&&v.tg&&(v.dk==null||v.dk<100)}).length;
   const nGood = r => allP.filter(p=>{const v=r.v[p.id]; return v&&v.tg&&v.dk!=null&&v.dk>=100}).length;
-  const cols=[{k:"name",label:"Nhân viên",get:r=>r.name},{k:"bad",label:"% Thi đua",html:"% Thi<br>đua",get:nBad}];
+  const cols=[{k:"name",label:"Nhân viên",get:r=>r.name},{k:"bad",label:"% Thi đua",hl:"% Thi<br>đua",get:nBad}];
   progs.forEach(p=>{ cols.push({k:p.id+".th",label:"Thực hiện",get:r=>r.v[p.id]?.th,p,f:"th"},{k:p.id+".tg",label:"Target",get:r=>r.v[p.id]?.tg,p,f:"tg"},{k:p.id+".ht",label:"%HT",get:r=>r.v[p.id]?.ht,p,f:"ht"},{k:p.id+".dk",label:"%DKHT",get:r=>r.v[p.id]?.dk,p,f:"dk"}) });
   const st=S.sort[key];
   if(!st||st.auto||!cols.some(c=>c.k===st.k)) S.sort[key] = progs.length===1 ? {k:progs[0].id+".dk",d:"desc",auto:true} : {k:"bad",d:"asc",auto:true};
@@ -741,7 +740,6 @@ function render(keepScroll){
   const t = route(); const y = scrollY;
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current", a.dataset.t===t?"page":"false"));
   $("#title").textContent = TABS[t];
-  $("#crumb").textContent = {"tong-quan":"Siêu thị","nganh-hang":"Siêu thị › Ngành hàng","nhan-vien":"Siêu thị › Ngành hàng › Nhân viên","thi-dua-st":"Thi đua › Siêu thị","thi-dua-nv":"Thi đua › Nhân viên"}[t];
   if(!Object.keys(S.raw).length){ $("#view").innerHTML = S.loading||!S.id ? `<div class="skel"></div><div class="skel"></div><div class="skel"></div>` : welcome(); return }
   const metaSrc = {"tong-quan":()=>{const b=D.kpi[S.mode.kpi==="lk"?0:1]; return b?b.sub:""},"nganh-hang":()=>D.ng[S.mode.ng].meta,"nhan-vien":()=>D.nv[S.mode.nv].meta,"thi-dua-st":()=>D.st[S.mode.st].meta,"thi-dua-nv":()=>D.td.meta}[t]();
   $("#meta").textContent = metaSrc || " ";
