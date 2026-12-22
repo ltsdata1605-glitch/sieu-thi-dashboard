@@ -194,6 +194,7 @@ th+th,td+td{border-left:1px solid var(--line)}.export-root th+th,.export-root td
 table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.stt td.sn,.export-root table.stt th.sn{position:static;width:28px;min-width:28px}
 .skh{padding:14px 16px;margin-bottom:12px}.skh .skn{font-weight:700;font-size:17px}.skh .skm{color:var(--sub);font-size:13px;margin-top:2px}.skh .sks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px}table.skt{width:100%;table-layout:fixed;font-size:13px}table.skt td,table.skt th{padding:8px 4px}table.skt .skn{width:28px;color:var(--sub);font-size:12px;padding:8px 2px}table.skt td:last-child{font-size:11.5px;white-space:normal;line-height:1.2}table.skt td.nm,table.skt th.nm{width:31%;min-width:0;max-width:none;white-space:normal;position:static;padding-left:10px;font-size:12px}table.skt th:not(.nm){white-space:normal;font-size:11px}table.skt tr.skg td{text-align:left;padding-left:10px}nav.tabs a{white-space:nowrap;letter-spacing:-.2px}table.skt tr.skg td{background:light-dark(#e8eefb,#1f2a3d);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:light-dark(#1d3f7a,#a9c4ff);position:static}
 .skc{padding:12px 14px;margin-bottom:12px;border:1px solid light-dark(#ffd2cf,#5a2a28)}.skch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}.skch .gbtn{flex:none;width:36px;height:36px}.skcg{margin-top:10px;font-weight:700;font-size:13px;color:light-dark(#1d3f7a,#a9c4ff)}.skcg span{color:var(--sub);font-weight:500}.skc ol{margin:4px 0 0;padding-left:22px;font-size:13px;line-height:1.45}.skc li{margin:3px 0}
+#skForm{flex-wrap:wrap}#skForm .search{flex:1 1 100%}#skForm .search.sk2{flex:1 1 calc(50% - 5px);padding-left:12px}.skcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}.skcmp .card{padding:10px;margin:0;min-width:0}.skcn{font-weight:800;font-size:16px}.skcs{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skcv{font-size:13px;margin-top:4px}table.skx td.nm,table.skx th.nm{width:34%}
 </style>
 </head>
 <body>
@@ -238,7 +239,7 @@ const S = {
   id: store.get("id", DEFAULT_ID), raw: {}, errors: {}, loading: false, source: "",
   mode: (m=>({kpi:m,ng:m,nv:m,st:m}))((store.get("mode",{kpi:"lk"})||{}).kpi==="rt"?"rt":"lk"),
   ngOpen: new Set(), ngHide: store.get("ngHide", []), stFilter: "all", progOpen: null,
-  skCode: store.get("skCode",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
+  skCode: store.get("skCode",""), skCode2: store.get("skCode2",""), skCode3: store.get("skCode3",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
 };
 
 /* ---------- helpers ---------- */
@@ -786,16 +787,18 @@ function vSK(){
   const sk=S.sk; let h="";
   if(S.errors["SKST"]) h+=`<div class="card empty">Không đọc được sheet SKST: ${esc(S.errors["SKST"])}</div>`;
   if(!sk) return h||`<div class="card empty">Không tìm thấy bảng SKST.</div>`;
-  h += `<form class="srow" id="skForm" autocomplete="off"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="skq" type="search" inputmode="numeric" list="skList" placeholder="Nhập mã kho, ví dụ 5751" value="${esc(S.skCode)}"></label><datalist id="skList">${sk.stores.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("")}</datalist></form>`;
+  h += `<form class="srow" id="skForm" autocomplete="off"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="skq" data-skk="skCode" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 1, ví dụ 5751" value="${esc(S.skCode)}"></label><label class="search sk2"><input id="skq2" data-skk="skCode2" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 2" value="${esc(S.skCode2)}"></label><label class="search sk2"><input id="skq3" data-skk="skCode3" type="search" inputmode="numeric" list="skList" placeholder="Mã kho 3" value="${esc(S.skCode3)}"></label><datalist id="skList">${sk.stores.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("")}</datalist></form>`;
   const code=String(S.skCode||"").trim();
   if(!code) return h+`<div class="card empty">Nhập mã kho để xem sức khoẻ siêu thị (${sk.stores.length} siêu thị trong ${esc(sk.region)}).</div>`;
   const st=sk.stores.find(x=>x.code===code);
   if(!st) return h+`<div class="card empty">Không tìm thấy mã kho <b>${esc(code)}</b> trong sheet SKST.</div>`;
+  const others=[S.skCode2,S.skCode3].map(c=>sk.stores.find(x=>x.code===String(c||"").trim())).filter(Boolean).filter(x=>x!==st);
+  if(others.length) return h+vSKCompare(sk,[st,...others]);
   let ok=0, tot=0;
   const rows=sk.metrics.map(m=>{ const sv=skFmt(st.row[m.c]), rv=skFmt(m.region), a=skNum(sv), b=skNum(rv); const ev = a!=null&&b!=null&&/%|\//.test(sv+rv) ? (a>b) : null; if(ev!=null){ tot++; if(ev) ok++ } return {...m, sv, region:rv, ev} });
   let body="", g=null, i=0;
   rows.forEach(r=>{ if(r.group!==g){ g=r.group; i=0; body+=`<tr class="skg"><td colspan="6">${esc(g||"Khác")}</td></tr>` } i++;
-    body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(r.label)}</td><td class="c"><b>${esc(r.sv||"–")}</b></td><td class="c" style="color:var(--sub)">${esc(r.region||"–")}</td><td class="c">${(()=>{ const a=skNum(r.sv), b=skNum(r.region); if(a==null||b==null) return `<span style="color:var(--sub)">–</span>`; const d=a-b, u=/%/.test(r.sv)?"%":""; return `<b style="color:var(${d>0?"--green":d<0?"--red":"--sub"})">${d>0?"+":""}${fmt(d,0)}${u}</b>` })()}</td><td class="c">${r.ev==null?`<span style="color:var(--sub)">–</span>`:r.ev?`<b style="color:var(--green)">Đạt</b>`:`<b style="color:var(--red)">Không đạt</b>`}</td></tr>` });
+    body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(r.label)}</td><td class="c"><b${(()=>{const x=skNum(r.sv),y=skNum(r.region); return r.ev!=null&&x<y?' style="color:var(--red)"':""})()}>${esc(r.sv||"–")}</b></td><td class="c" style="color:var(--sub)">${esc(r.region||"–")}</td><td class="c">${(()=>{ const a=skNum(r.sv), b=skNum(r.region); if(a==null||b==null) return `<span style="color:var(--sub)">–</span>`; const d=a-b, u=/%/.test(r.sv)?"%":""; return `<b style="color:var(${d>0?"--green":d<0?"--red":"--sub"})">${d>0?"+":""}${fmt(d,0)}${u}</b>` })()}</td><td class="c">${r.ev==null?`<span style="color:var(--sub)">–</span>`:r.ev?`<b style="color:var(--green)">Đạt</b>`:`<b style="color:var(--red)">Không đạt</b>`}</td></tr>` });
   h += `<div class="card skh"><div class="skn">${esc(st.name)}</div><div class="skm">${[st.tinh,st.kenh,st.size,st.boss].filter(Boolean).map(esc).join(" · ")}</div><div class="sks"><span><b style="color:var(--green)">${ok}</b> đạt</span><span><b style="color:var(--red)">${tot-ok}</b> không đạt</span><span>trên <b>${tot}</b> chỉ số so với ${esc(sk.region)}</span></div></div>`;
   const bad=rows.filter(r=>r.ev===false).map(r=>{ const a=skNum(r.sv), b=skNum(r.region), cnt=/\//.test(r.sv); return {...r, gap:b-a, cnt} });
   if(bad.length){ const grp=[...new Set(bad.map(r=>r.group))];
@@ -806,6 +809,17 @@ function vSK(){
   } else { S.skText=""; h += `<div class="card skc"><div class="skch"><span>🎉 Tất cả chỉ số đều cao hơn ${esc(sk.region)}</span></div></div>` }
   h += `<div class="tw"><table class="skt"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th><th class="c">Siêu thị</th><th class="c">${esc(sk.region)}</th><th class="c">+/- Vùng</th><th class="c">Đánh giá</th></tr></thead><tbody>${body}</tbody></table></div>`;
   h += `<p class="note">Đạt khi chỉ số của siêu thị cao hơn ${esc(sk.region)}. Chỉ số không có số liệu vùng (giờ công, xếp hạng, TOP/BOTTOM…) không đánh giá.</p>`;
+  return h;
+}
+function vSKCompare(sk, list){
+  const rv=m=>skFmt(m.region);
+  const cnt=list.map(()=>[0,0]);
+  let body="", g=null, i=0;
+  sk.metrics.forEach(m=>{ const b=skNum(rv(m)); if(m.group!==g){ g=m.group; i=0; body+=`<tr class="skg"><td colspan="${list.length+3}">${esc(g||"Khác")}</td></tr>` } i++;
+    body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(m.label)}</td>${list.map((st,k)=>{ const v=skFmt(st.row[m.c]), a=skNum(v); const cmp=a!=null&&b!=null&&/%|\//.test(v+rv(m)); if(cmp){ cnt[k][1]++; if(a>b) cnt[k][0]++ } return `<td class="c"><b${cmp&&a<b?' style="color:var(--red)"':""}>${esc(v||"–")}</b></td>` }).join("")}<td class="c" style="color:var(--sub)">${esc(rv(m)||"–")}</td></tr>` });
+  let h = `<div class="skcmp">${list.map((st,k)=>`<div class="card"><div class="skcn">${esc(st.code)}</div><div class="skcs">${esc(String(st.short).split(" - ").pop())}</div><div class="skcv"><b style="color:var(--green)">${cnt[k][0]}</b>/${cnt[k][1]} đạt</div></div>`).join("")}</div>`;
+  h += `<div class="tw"><table class="skt skx"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th>${list.map(st=>`<th class="c">${esc(st.code)}</th>`).join("")}<th class="c">${esc(sk.region)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  h += `<p class="note">Đang so sánh ${list.length} siêu thị. Số màu đỏ: thấp hơn ${esc(sk.region)}. "Đạt" trên thẻ = số chỉ số cao hơn vùng. Xoá mã kho 2 và 3 để quay lại xem chi tiết một siêu thị.</p>`;
   return h;
 }
 function welcome(){ return `<div class="welcome"><h2>Kết nối dữ liệu</h2><p style="color:var(--sub);margin:0 0 10px">Dán link Google Sheet báo cáo siêu thị để bắt đầu.</p><ol><li>Mở Cài đặt (biểu tượng bánh răng)</li><li>Dán link Google Sheet</li><li>Cho phép truy cập Google Sheets khi được hỏi</li></ol><button class="btn" data-open-settings>Nhập link Google Sheet</button>${Object.keys(S.errors).length?`<p class="err" style="margin-top:12px">Không đọc được dữ liệu: ${esc(Object.values(S.errors)[0])}</p>`:""}</div>` }
@@ -842,8 +856,8 @@ $("#btnRefresh").addEventListener("click", ()=>loadAll(true));
 $("#btnSettings").addEventListener("click", settings);
 $("#btnMode").addEventListener("click", ()=>{ const v=S.mode.kpi==="lk"?"rt":"lk"; Object.keys(S.mode).forEach(k=>S.mode[k]=v); store.set("mode",S.mode); render(true) });
 document.addEventListener("submit", e=>{ if(e.target.id==="skForm"){ e.preventDefault(); S.skCode=$("#skq").value.trim(); store.set("skCode",S.skCode); $("#skq").blur(); render(true) } });
-document.addEventListener("input", e=>{ if(e.target.id==="skq"){ const v=e.target.value.trim(); if(v!==S.skCode && (S.sk?.stores.some(x=>x.code===v) || !v)){ S.skCode=v; store.set("skCode",v); render(true); const q=$("#skq"); if(q){ q.focus(); const n=q.value.length; try{q.setSelectionRange(n,n)}catch{} } } } });
-document.addEventListener("change", e=>{ if(e.target.id==="skq"){ const v=e.target.value.trim(); if(S.sk?.stores.some(x=>x.code===v)){ S.skCode=v; store.set("skCode",v); render(true) } } });
+document.addEventListener("input", e=>{ const k=e.target.dataset?.skk; if(k){ const v=e.target.value.trim(); if(v!==S[k] && (S.sk?.stores.some(x=>x.code===v) || !v)){ S[k]=v; store.set(k,v); const id=e.target.id; render(true); const q=$("#"+id); if(q){ q.focus(); const n=q.value.length; try{q.setSelectionRange(n,n)}catch{} } } } });
+document.addEventListener("change", e=>{ const k=e.target.dataset?.skk; if(k){ const v=e.target.value.trim(); if(v!==S[k] && S.sk?.stores.some(x=>x.code===v)){ S[k]=v; store.set(k,v); render(true) } } });
 addEventListener("hashchange", ()=>{ closeSheet(); render(); scrollTo(0,0) });
 addEventListener("claude:export", e=>{ const t=route(); if(t==="thi-dua-nv"&&D.td){ const ps=tdSelection(); e.detail?.setRows?.("#tdWrap table",[D.td.total,...D.td.rows].filter(Boolean).map(r=>{const o={"Nhân viên":r.name}; ps.forEach(p=>{const v=r.v[p.id]||{}; o[p.short+" TH"]=fmt(v.th); o[p.short+" Target"]=fmt(v.tg); o[p.short+" %HT"]=pct(v.ht,0); o[p.short+" %DKHT"]=pct(v.dk,0)}); return o})) } });
 
