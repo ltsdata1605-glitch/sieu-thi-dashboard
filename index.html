@@ -639,7 +639,7 @@ async function makeImage(inner, minW){
   await loadH2C();
   const root=document.createElement("div"); root.className="export-root"; if(minW) root.style.minWidth=minW+"px";
   root.innerHTML=inner; document.body.appendChild(root);
-  try{ const cv = await html2canvas(root,{scale:2,backgroundColor:"#ffffff",logging:false}); return await new Promise(r=>cv.toBlob(r,"image/png")) }
+  try{ const w=root.scrollWidth||root.offsetWidth, h=root.scrollHeight||root.offsetHeight; const MAXA=16.5e6, MAXS=16000; const sc=Math.max(2, Math.min(6, Math.sqrt(MAXA/(w*h||1)), MAXS/Math.max(w,h,1))); const cv = await html2canvas(root,{scale:sc,backgroundColor:"#ffffff",logging:false}); return await new Promise(r=>cv.toBlob(r,"image/png")) }
   finally{ root.remove() }
 }
 async function shareBlob(blob, fname, title){
