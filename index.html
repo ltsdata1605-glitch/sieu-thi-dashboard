@@ -246,7 +246,7 @@ const S = {
   id: store.get("id", DEFAULT_ID), raw: {}, errors: {}, loading: false, source: "",
   mode: (m=>({kpi:m,ng:m,nv:m,st:m}))((store.get("mode",{kpi:"lk"})||{}).kpi==="rt"?"rt":"lk"),
   ngOpen: new Set(), ngHide: store.get("ngHide", []), stFilter: "all", progOpen: null,
-  skCode: store.get("skCode",""), skCode2: store.get("skCode2",""), skCode3: store.get("skCode3",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
+  skId: store.get("skId", "1KLiy8BTtFpC-mUalApcb32GnJlv_PaJohZviU4sdMlU"), skGid: store.get("skGid", "0"), skCode: store.get("skCode",""), skCode2: store.get("skCode2",""), skCode3: store.get("skCode3",""), sk:null, sort: {}, tdGroup: store.get("tdGroup", "__all"), tdProg: (v=>Array.isArray(v)?(v.length?v:null):v?[v]:null)(store.get("tdProg", null)), q: ""
 };
 
 /* ---------- helpers ---------- */
@@ -288,16 +288,17 @@ async function fetchSheet(name, refresh){
   return parseCSV(await r.text());
 }
 
-const SK_ID = "1KLiy8BTtFpC-mUalApcb32GnJlv_PaJohZviU4sdMlU", SK_TAB = "SHOP CHIẾN";
+const SK_DEF = "1KLiy8BTtFpC-mUalApcb32GnJlv_PaJohZviU4sdMlU", SK_TAB = "SHOP CHIẾN";
 async function fetchSK(refresh){
   const mcp = window.claude?.use ? await getMcp() : null;
   if(mcp){
-    const res = await mcp.callTool(SERVER, "get_values", {spreadsheetId:SK_ID, range:`'${SK_TAB}'!A1:BG800`}, {cache:{staleTime:refresh?0:120000,gcTime:86400000,refresh:!!refresh}});
+    const opt={cache:{staleTime:refresh?0:120000,gcTime:86400000,refresh:!!refresh}}; let res;
+    try{ res = await mcp.callTool(SERVER, "get_values", {spreadsheetId:S.skId, range:`'${SK_TAB}'!A1:BG800`}, opt) }catch(e){ res = await mcp.callTool(SERVER, "get_values", {spreadsheetId:S.skId, range:"A1:BG800"}, opt) }
     let p = res.payload; if(typeof p==="string"){ try{p=JSON.parse(p)}catch{} }
     if(p && !p.values && Array.isArray(res.content)){ for(const b of res.content){ if(b.type==="text"){ try{const j=JSON.parse(b.text); if(j.values){p=j;break}}catch{} } } }
     return (p&&p.values)||[];
   }
-  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SK_ID}/export?format=csv&gid=0`, {cache:refresh?"no-store":"default"});
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${S.skId}/export?format=csv&gid=${S.skGid||0}`, {cache:refresh?"no-store":"default"});
   if(!r.ok) throw new Error("HTTP "+r.status);
   return parseCSV(await r.text());
 }
@@ -628,11 +629,14 @@ function settings(){
   const st = Object.keys(S.raw).length ? SHEETS.map(n=>`<div class="li"><div class="t"><b style="font-size:15px">${esc(n)}</b></div><div class="v">${S.errors[n]?`<span class="err">Lỗi</span>`:`<span class="ok">${(S.raw[n]||[]).length} dòng</span>`}</div></div>`).join("") : "";
   openSheet(`<div class="grab"></div><div class="sh"><h2>Nguồn dữ liệu</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div>
   <form id="fLink"><div class="field"><label for="sheetLink">Link Google Sheet</label><input id="sheetLink" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="https://docs.google.com/spreadsheets/d/${esc(S.id)}/edit"></div>
+  <div class="field"><label for="skLink">Link Sức khoẻ siêu thị (SKST)</label><input id="skLink" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="https://docs.google.com/spreadsheets/d/${esc(S.skId)}/edit#gid=${esc(S.skGid||0)}"></div>
   <button class="btn" type="submit" style="width:100%">Lưu và tải dữ liệu</button></form>
   <p class="status" id="lstat">${S.source?`Đang đọc qua: ${esc(S.source)}`:""}</p>
   <p class="note" style="margin:0 0 12px">File cần có các sheet: ${SHEETS.map(esc).join(", ")}. Ứng dụng đọc bằng tài khoản Google của bạn (connector Google Sheets) — lần đầu sẽ hỏi cho phép.</p>
   ${st?`<div class="sec" style="font-size:17px">Tình trạng các sheet</div><div class="list">${st}</div>`:""}`);
   $("#fLink").addEventListener("submit", e=>{ e.preventDefault(); const id=extractId($("#sheetLink").value); if(!id){ $("#lstat").innerHTML=`<span class="err">Link không hợp lệ. Dán link dạng docs.google.com/spreadsheets/d/…</span>`; return }
+    const sl=$("#skLink").value.trim(); let skId=S.skId, skGid=S.skGid; if(sl){ const x=extractId(sl); if(!x){ $("#lstat").innerHTML=`<span class="err">Link SKST không hợp lệ.</span>`; return } skId=x; skGid=(sl.match(/[#&?]gid=(\d+)/)||[])[1]||"0" } else { skId=SK_DEF; skGid="0" }
+    S.skId=skId; S.skGid=skGid; store.set("skId",skId); store.set("skGid",skGid); S.sk=null;
     S.id=id; store.set("id",id); S.raw={}; closeSheet(); render(); loadAll(true) });
 }
 
