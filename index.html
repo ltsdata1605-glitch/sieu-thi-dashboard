@@ -198,6 +198,7 @@ table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.s
 .export-root .skh,.export-root .skcmp .card{background:#f4f6fb;border-radius:14px;box-shadow:none}.export-root .skcmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.export-root table.skt{width:100%;table-layout:fixed}.export-root table.skt td.nm,.export-root table.skt th.nm{position:static}.export-root table.skt tr.skg td{background:#e8eefb;color:#1d3f7a}
 .skbt{display:flex;gap:6px;flex:none}.export-root,.export-root *{font-variant-numeric:normal!important;font-feature-settings:normal!important}.export-root .skc{background:#fff;border:1px solid #ffd2cf;border-radius:14px;padding:12px 14px}
 td.stc,th.stc{text-align:center!important}
+.bprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 12px}.bprog i{display:block;height:100%;width:0;background:var(--blue,#0a84ff);transition:width .2s}.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:46vh;overflow:auto}.bitem{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px;display:flex;flex-direction:column;gap:3px;align-items:center}.bitem img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:6px}.bitem span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 </style>
 </head>
 <body>
@@ -484,7 +485,7 @@ function vNG(){
 function vNV(){
   const m=S.mode.nv, nv=D.nv[m];
   let h = "" + errBox([m==="lk"?"LK DT N.VIÊN":"RT DT N.VIÊN","DSNV"]);
-  h += `<div class="srow"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm nhân viên" value="${esc(S.q)}" autocomplete="off"></label><button class="gbtn" id="btnNvCopy" aria-label="Copy nhận xét" title="Copy nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button class="gbtn" id="btnNvShot" aria-label="Xuất ảnh và chia sẻ" title="Xuất ảnh và chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div>`;
+  h += `<div class="srow"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--sub)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm nhân viên" value="${esc(S.q)}" autocomplete="off"></label><button class="gbtn" id="btnNvCopy" aria-label="Copy nhận xét" title="Copy nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button class="gbtn" id="btnNvBulk" aria-label="Xuất ảnh hàng loạt nhân viên" title="Xuất ảnh hàng loạt nhân viên"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><circle cx="11" cy="12" r="1.3" fill="currentColor"/><path d="M8 19l4-4 3 3 2-2 3 3"/></svg></button><button class="gbtn" id="btnNvShot" aria-label="Xuất ảnh và chia sẻ" title="Xuất ảnh và chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div>`;
   const q = S.q.trim().toLowerCase();
   const rows = nv.items.filter(x=>!q || (x.full||x.name).toLowerCase().includes(q) || x.code.includes(q));
   const maxDT = Math.max(1,...nv.items.map(x=>x.dt||0));
@@ -610,12 +611,38 @@ function empSheet(code){
   if(e.ps.length) h += `<div class="sec">Thi đua cá nhân <span style="margin-left:auto;font-size:14px">${tdCount(code).replace(" · ","")}</span></div><div class="tw" style="max-height:none;min-height:0">${empTdTable(e)}</div><p class="note">Xếp giảm dần theo %DKHT · tiến độ thời gian ${pct(100/D.factor,0)}.</p>${empNotes(e)}`;
   openSheet(h);
 }
+function empHTML(code){
+  const e = empData(code);
+  return {e, html:`<h3>${esc(e.name)}</h3><p>${esc(e.sub)} · ${esc(shortMeta(D.nv.lk.meta))}</p>${kpiCards(e.lk,e.rt)}${e.ps.length?`<div style="font-weight:700;margin:14px 0 6px;font-size:15px">Thi đua cá nhân · ${tdCount(code).replace(" · ","")}</div>${empTdTable(e)}<p style="margin-top:8px">Tiến độ thời gian ${pct(100/D.factor,0)} · %DKHT = %HT × ${D.factor.toFixed(2)}</p>${empNotes(e)}`:""}`};
+}
+const empFile = (code,e)=>`nv-${code}-${shortName(e.name).replace(/[^\p{L}\p{N}]+/gu,"-").toLowerCase()}.png`;
+async function nvBulk(){
+  const codes=[...new Set([...document.querySelectorAll("#view tr[data-emp]")].map(r=>r.dataset.emp))];
+  if(!codes.length){ toast("Không có nhân viên nào trong danh sách"); return }
+  let stop=false; const files=[];
+  openSheet(`<div class="grab"></div><div class="sh"><h2>Xuất ảnh hàng loạt</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div>
+    <p class="status" id="bstat">Đang tạo 0/${codes.length} ảnh…</p><div class="bprog"><i id="bbar"></i></div>
+    <div class="bgrid" id="bgrid"></div>
+    <button class="btn" id="btnBulkShare" style="width:100%;margin-top:12px" disabled>Chia sẻ tất cả</button>
+    <p class="note" style="margin:6px 0">Ảnh xuất theo đúng danh sách và thứ tự đang hiển thị trong bảng (lọc/tìm trước để xuất một nhóm). Chạm vào từng ảnh để chia sẻ riêng.</p>`);
+  const sheetEl=$("#sheet"); const obs=()=>{ if(!$("#bgrid")) stop=true };
+  for(let i=0;i<codes.length && !stop;i++){
+    try{ const {e,html}=empHTML(codes[i]); const blob=await makeImage(html,420); const f=new File([blob],empFile(codes[i],e),{type:"image/png"}); files.push(f);
+      const g=$("#bgrid"); if(!g){ stop=true; break }
+      const u=URL.createObjectURL(blob); const d=document.createElement("button"); d.className="bitem"; d.innerHTML=`<img src="${u}" alt=""><span>${esc(shortName(e.name))}</span>`; d.onclick=()=>shareBlob(blob,f.name,e.name); g.appendChild(d);
+    }catch(err){ console.warn(err) }
+    const st=$("#bstat"); if(st){ st.textContent=`Đang tạo ${i+1}/${codes.length} ảnh…`; $("#bbar").style.width=((i+1)/codes.length*100)+"%" } obs();
+  }
+  const st=$("#bstat"), b=$("#btnBulkShare"); if(!st||!b) return;
+  st.innerHTML=`<span class="ok">Đã tạo ${files.length} ảnh.</span>`; b.disabled=false; b.textContent=`Chia sẻ tất cả (${files.length} ảnh)`;
+  b.onclick=async()=>{ try{ if(navigator.canShare?.({files})){ await navigator.share({files,title:"Kết quả nhân viên"}); return } }catch(e){ if(e?.name==="AbortError") return }
+    st.textContent="Đang lưu từng ảnh…"; for(const f of files){ await shareBlob(f,f.name,f.name); await new Promise(r=>setTimeout(r,350)) } st.innerHTML=`<span class="ok">Đã lưu ${files.length} ảnh.</span>` };
+}
 async function empShot(code, btn){
   const e = empData(code); btn.disabled=true; const old=btn.innerHTML; btn.textContent="Đang tạo ảnh…";
   try{
-    const html = `<h3>${esc(e.name)}</h3><p>${esc(e.sub)} · ${esc(shortMeta(D.nv.lk.meta))}</p>${kpiCards(e.lk,e.rt)}${e.ps.length?`<div style="font-weight:700;margin:14px 0 6px;font-size:15px">Thi đua cá nhân · ${tdCount(code).replace(" · ","")}</div>${empTdTable(e)}<p style="margin-top:8px">Tiến độ thời gian ${pct(100/D.factor,0)} · %DKHT = %HT × ${D.factor.toFixed(2)}</p>${empNotes(e)}`:""}`;
-    const blob = await makeImage(html, 420);
-    showShot(blob, `nv-${code}-${shortName(e.name).replace(/[^\p{L}\p{N}]+/gu,"-").toLowerCase()}.png`, `Kết quả ${e.name}`, true);
+    const blob = await makeImage(empHTML(code).html, 420);
+    showShot(blob, empFile(code,e), `Kết quả ${e.name}`, true);
   }catch(err){ alertBox(err.message||String(err)) }
   finally{ btn.disabled=false; btn.innerHTML=old }
 }
@@ -878,6 +905,7 @@ document.addEventListener("click", e=>{
   if(t.closest("#btnNvCopy")){ nvCopy(); return }
   if(t.closest("#btnSkCopy")){ (async()=>{ if(S.skText&&await copyText(S.skText)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else toast("Không copy được") })(); return }
   if(t.closest("#btnStCopy")){ stCopy(); return }
+  if(t.closest("#btnNvBulk")){ nvBulk(); return }
   if(t.closest("#btnNvShot")){ nvShot(t.closest("#btnNvShot")); return }
   if(t.closest("#btnNgShot")){ ngShot(t.closest("#btnNgShot")); return }
   const es=t.closest("[data-empshot]"); if(es){ empShot(es.dataset.empshot, es); return }
