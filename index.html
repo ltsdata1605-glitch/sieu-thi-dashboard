@@ -199,7 +199,7 @@ table.stt td.nm,table.stt th.nm{left:32px;text-align:center}.export-root table.s
 .skbt{display:flex;gap:6px;flex:none}.export-root,.export-root *{font-variant-numeric:normal!important;font-feature-settings:normal!important}.export-root .skc{background:#fff;border:1px solid #ffd2cf;border-radius:14px;padding:12px 14px}
 td.stc,th.stc{text-align:center!important}
 .bprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 12px}.bprog i{display:block;height:100%;width:0;background:var(--blue,#0a84ff);transition:width .2s}.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:46vh;overflow:auto}.bitem{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px;display:flex;flex-direction:column;gap:3px;align-items:center}.bitem img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:6px}.bitem span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.nks-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}.nk{background:var(--card);border-radius:16px;padding:10px 12px;min-width:0}.nk0{opacity:.55}.nkn{font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nkv{font-size:21px;font-weight:800;letter-spacing:-.3px;margin:2px 0}.nkv small{font-size:12px;font-weight:600;color:var(--sub)}.nks{font-size:12px;color:var(--sub)}.nks b{color:var(--ink)}.nks b.up,.nks b.pos{color:var(--green)}.nks b.dn,.nks b.neg{color:var(--red)}
+.nks-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 14px}.nk{position:relative;overflow:hidden;border-radius:14px;padding:7px 6px 6px;min-width:0;color:#fff;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.12);animation:nkIn .45s ease both}.nk:nth-child(4n+2){animation-delay:.04s}.nk:nth-child(4n+3){animation-delay:.08s}.nk:nth-child(4n){animation-delay:.12s}.nk::after{content:"";position:absolute;right:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16)}.nk0{background:var(--card);color:var(--sub);box-shadow:none;opacity:.6}.nki{font-size:17px;line-height:1;display:block}.nkn{font-size:10px;font-weight:700;line-height:1.15;height:23px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:3px 0 2px;opacity:.95}.nkv{font-size:16px;font-weight:800;letter-spacing:-.4px;line-height:1.1}.nks{font-size:9.5px;opacity:.85;margin-top:1px}.nkp{display:inline-block;margin-top:3px;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:8px;background:rgba(255,255,255,.92)}.nkp.u{color:#1a9e45}.nkp.d{color:#e5322d}@keyframes nkIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -469,13 +469,17 @@ function colSheet(){
   <button class="btn gray" data-colreset style="width:100%">Hiện tất cả cột</button>`);
 }
 const NG_KPI = [["7","iPhone"],["11","Phụ kiện Apple"],["5","Laptop"],["1","Smartphone"],["41","Sim DATA"],["19","Đồng hồ thời trang"],["14","Camera"],["12","Pin sạc dự phòng"],["18","Wearable"],["13","Tai nghe"],["17","Loa vi tính"],["38","Máy lọc nước"],["36","Dụng cụ nhà bếp"],["26","Tủ lạnh"],["20","Tivi"],["32","Máy lạnh"],["29","Máy giặt"],["30","Máy sấy lồng ngang"]];
+const NG_ICO={"7":"📱","11":"🎧","5":"💻","1":"📲","41":"📶","19":"⌚","14":"📷","12":"🔋","18":"🏃","13":"🎧","17":"🔊","38":"💧","36":"🍳","26":"🧊","20":"📺","32":"❄️","29":"🫧","30":"🌀"};
+const NG_GR=[["#0a84ff","#5e5ce6"],["#ff375f","#ff9f0a"],["#30d158","#0fb5ae"],["#bf5af2","#5e5ce6"],["#ff9f0a","#ff453a"],["#64d2ff","#0a84ff"]];
 function ngKPI(ng){
   const kids = ng.flat.filter(o=>o.lvl===2);
-  const card = ([c,lb])=>{ const o = kids.find(x=>x.code===c) || kids.find(x=>x.name.toLowerCase()===lb.toLowerCase());
-    if(!o) return `<div class="nk nk0"><div class="nkn">${esc(lb)}</div><div class="nkv">–</div><div class="nks">Chưa có dữ liệu</div></div>`;
-    return `<div class="nk"><div class="nkn">${esc(o.name)}</div><div class="nkv">${fmt(o.dt)}<small> tr</small></div><div class="nks">SL <b>${fmt(o.sl)}</b>${o.ssg!=null?` · SSG <b class="${signT(o.ssg)}">${signP(o.ssg)}</b>`:""}</div>${o.ptt!=null?`<div class="nks">vs TB 3T <b class="${signT(o.ptt)}">${signP(o.ptt)}</b></div>`:""}</div>` };
+  const card = ([c,lb],i)=>{ const o = kids.find(x=>x.code===c) || kids.find(x=>x.name.toLowerCase()===lb.toLowerCase()); const g=NG_GR[i%NG_GR.length];
+    const ico=`<span class="nki">${NG_ICO[c]||"🛒"}</span>`;
+    if(!o) return `<div class="nk nk0">${ico}<div class="nkn">${esc(lb)}</div><div class="nkv">–</div><div class="nks">Chưa có</div></div>`;
+    const up=(o.ssg??0)>=0;
+    return `<div class="nk" style="background:linear-gradient(145deg,${g[0]},${g[1]})">${ico}<div class="nkn">${esc(o.name)}</div><div class="nkv">${fmt(o.dt)}</div><div class="nks">SL ${fmt(o.sl)}</div>${o.ssg!=null?`<span class="nkp ${up?"u":"d"}">${up?"▲":"▼"} ${pct(Math.abs(o.ssg),0)}</span>`:""}</div>` };
   const open = S.ngKpiOpen!==false;
-  return `<div class="sec" style="cursor:pointer" data-ngkpi>Nhóm hàng trọng điểm <span style="margin-left:auto;font-size:13px;color:var(--blue,#0a84ff);font-weight:600">${open?"Thu gọn":"Xem"}</span></div>${open?`<div class="nks-g">${NG_KPI.map(card).join("")}</div>`:""}`;
+  return `<div class="sec" style="cursor:pointer" data-ngkpi>Nhóm hàng trọng điểm <span style="margin-left:auto;font-size:13px;color:var(--blue,#0a84ff);font-weight:600">${open?"Thu gọn":"Xem"}</span></div>${open?`<div class="nks-g">${NG_KPI.map(card).join("")}</div><p class="note" style="margin:-6px 0 14px">DT QĐ (triệu đồng) · ▲▼ SSG so cùng kỳ.</p>`:""}`;
 }
 function vNG(){
   const m=S.mode.ng, ng=D.ng[m];
