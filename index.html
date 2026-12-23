@@ -454,12 +454,12 @@ function parseNV(rows){
   rows = rows||[]; const h = findRow(rows, r=>r.some(x=>/MÃ NV/i.test(x||"")));
   const out = {title:(rows[0]||[])[0]||"", meta:snapshot(rows), items:[], hidden:0};
   if(h<0) return out; const H=rows[h];
-  const ix={code:colIdx(H,"MÃ NV"), name:colIdx(H,"TÊN"), sl:colIdx(H,"SỐ LƯỢNG"), dt:colIdx(H,"DOANH THU"), vay:colIdx(H,"DT QĐ KHOẢN VAY"), tt:colIdx(H,"% TỈ TRỌNG"), ts:colIdx(H,"DT TRẢ THẲNG"), tg:colIdx(H,"DT TRẢ GÓP"), nt:colIdx(H,"DT NHẬP TRẢ")};
+  const ix={code:colIdx(H,"MÃ NV"), name:colIdx(H,"TÊN"), sl:colIdx(H,"SỐ LƯỢNG"), dt:colIdx(H,"DOANH THU"), vay:colIdx(H,"DT QĐ KHOẢN VAY"), tt:colIdx(H,"% TỈ TRỌNG"), ts:colIdx(H,"DT TRẢ THẲNG"), tg:colIdx(H,"DT TRẢ GÓP"), nt:colIdx(H,"DT NHẬP TRẢ"), tc:colIdx(H,"TỶ TRỌNG TRẢ CHẬM")};
   for(let i=h+1;i<rows.length;i++){ const r=rows[i]||[]; const code=String(r[ix.code]||"").trim(); if(!code) continue;
     if(!D.allow(code)){ out.hidden++; continue }
     const full=String(r[ix.name]||"").trim()||D.dsnv.get(code)||code; const o={code, full, name:withCode(code,shortName(full))};
     for(const k of ["sl","dt","vay","tt","ts","tg","nt"]) o[k]=ix[k]>=0?num(r[ix[k]]):null;
-    o.ptg = o.dt?((o.tg||0)/o.dt*100):null; out.items.push(o) }
+    o.ptg = ix.tc>=0 ? num(r[ix.tc]) : (o.dt?((o.tg||0)/o.dt*100):null); out.items.push(o) }
   const tot = out.items.reduce((a,b)=>a+(b.dt||0),0); out.items.forEach(o=>o.share=tot?o.dt/tot*100:null); out.total=tot;
   return out;
 }
@@ -529,7 +529,7 @@ function vKPI(){
   const cnt = {g:P.filter(p=>p>=100).length, o:P.filter(p=>p!=null&&p>=85&&p<100).length, r:P.filter(p=>p!=null&&p<85).length};
   h += `<div class="sec">Thi đua siêu thị <a href="#thi-dua-st">Chi tiết</a></div><div class="tiles t3"><div class="tile"><div class="l">Đạt</div><div class="v up">${cnt.g}</div><div class="n">${m==="lk"?"DK ≥100%":"≥100% ngày"}</div></div><div class="tile"><div class="l">Cận đích</div><div class="v mid">${cnt.o}</div><div class="n">85–99%</div></div><div class="tile"><div class="l">Chưa đạt</div><div class="v dn">${cnt.r}</div><div class="n">dưới 85%</div></div></div>`;
   const nv = D.nv[m].items.slice().sort((a,b)=>(b.dt||0)-(a.dt||0)).slice(0,5);
-  h += `<div class="sec">Nhân viên dẫn đầu <a href="#nhan-vien">Xem tất cả</a></div><div class="list">${nv.map((x,i)=>`<button class="li" data-emp="${esc(x.code)}"><div class="t"><b>${i+1}. ${esc(x.name)}</b><span>TG ${pct(x.ptg,0)}${tdCount(x.code)}</span></div><div class="v">${fmt(x.dt)}<span style="color:var(--sub)">${pct(x.share)}</span></div>${chev}</button>`).join("")||`<div class="empty">Không có dữ liệu</div>`}</div>`;
+  h += `<div class="sec">Nhân viên dẫn đầu <a href="#nhan-vien">Xem tất cả</a></div><div class="list">${nv.map((x,i)=>`<button class="li" data-emp="${esc(x.code)}"><div class="t"><b>${i+1}. ${esc(x.name)}</b><span>TC ${pct(x.ptg,0)}${tdCount(x.code)}</span></div><div class="v">${fmt(x.dt)}<span style="color:var(--sub)">${pct(x.share)}</span></div>${chev}</button>`).join("")||`<div class="empty">Không có dữ liệu</div>`}</div>`;
   return h;
 }
 function tdRate(code){ const r=D.td?.rows.find(x=>x.code===code); if(!r) return null; let g=0,n=0; D.td.progs.forEach(p=>{ const v=r.v[p.id]; if(!v||!v.tg) return; (v.dk!=null&&v.dk>=100)?g++:n++ }); return g+n?{g,t:g+n,p:g/(g+n)*100}:null }
@@ -589,7 +589,7 @@ function vNV(){
     {k:"tgt",label:"Target",cls:"c",html:r=>fmt(tNV,0),get:()=>tNV},
     {k:"ht",label:"%HT",cls:"c",html:r=>`<span class="b ${tone(htNV(r))}">${pct(htNV(r),0)}</span>`,get:r=>htNV(r)},
     ...(m==="lk"?[{k:"dkn",label:"%DKHT",cls:"c",html:r=>{const v=htNV(r)==null?null:htNV(r)*D.factor; return `<span class="b ${tone(v)}">${pct(v,0)}</span>`},get:r=>htNV(r)==null?null:htNV(r)*D.factor}]:[]),
-    {k:"ptg",label:"% Trả góp",cls:"c",html:r=>`<span${tgC(r.ptg)}>${pct(r.ptg,0)}</span>`,get:r=>r.ptg}];
+    {k:"ptg",label:"% Trả chậm",cls:"c",html:r=>`<span${tgC(r.ptg)}>${pct(r.ptg,0)}</span>`,get:r=>r.ptg}];
   if(m==="lk") cols.push({k:"tdr",label:"Thi đua",cls:"c",html:r=>{const x=tdRate(r.code); return x?`<b style="color:var(${x.g===x.t?"--green":x.p>=50?"--orange":"--red"})">${x.g}/${x.t}</b>`:"–"},get:r=>tdRate(r.code)?.p});
   if(!S.sort["nv"]) S.sort["nv"]={k:"dt",d:"desc"};
   { const n=nv.items.length, avg=n?nv.total/n:null; const T = D.target ? (m==="lk" ? D.target : D.target/(D.days?.total||30)) : null; const ht = T? nv.total/T*100 : null; const dk = ht!=null && m==="lk" ? ht*D.factor : null;
@@ -597,7 +597,7 @@ function vNV(){
     h += `<div class="kcs"><div class="kc a"><div class="kh"><span class="ki">${ic1}</span>Tổng DT ${m==="lk"?"lũy kế":"hôm nay"}</div><div class="kv">${fmt(nv.total)}<small>tr</small></div><div class="ks">${T&&dk!=null?`<span class="kdk">Dự kiến <b>${fmt(nv.total*D.factor)}</b> tr · <b>${pct(dk,0)}</b></span>`:""}</div>${T?`<div class="kt"><div class="ktr"><span>Target <b>${fmt(T)}</b> · HT <b>${pct(ht,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,ht||0)}%"></i>${m==="lk"?`<em style="left:${Math.min(100,100/D.factor)}%"></em>`:""}</div></div>`:""}</div>
       <div class="kc c"><div class="kh"><span class="ki">${ic2}</span>TB / nhân viên</div><div class="kv">${fmt(avg)}<small>tr</small></div><div class="ks">${(t=>t?`<span style="display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cao nhất: <b>${esc(t.name)}</b> · <b>${fmt(t.dt)}</b></span>`:"")(nv.items.reduce((a,x)=>(x.dt||0)>(a?.dt||0)?x:a,null))}</div>${T&&n?`<div class="kt"><div class="ktr"><span>Target/NV <b>${fmt(T/(D.dsnv.size||n))}</b> · HT <b>${pct(avg/(T/(D.dsnv.size||n))*100,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,avg/(T/(D.dsnv.size||n))*100)}%"></i></div></div>`:""}</div></div><div style="height:10px"></div>`; }
   h += table("nv", cols, rows, {stt:true, rowAttr:r=>`data-emp="${esc(r.code)}"`});
-  h += `<p class="note">Chỉ hiện ${D.dsnv.size?`${D.dsnv.size} nhân viên trong sheet DSNV`:"tất cả nhân viên (DSNV trống)"}${nv.hidden?` · ẩn ${nv.hidden} người ngoài DSNV`:""}. Target = target tháng chia đều cho nhân viên${m==="lk"?"":" và số ngày trong tháng"}. Chữ đỏ: thấp hơn trung bình nhân viên. Trả góp: đỏ đậm &lt;40%, đỏ &lt;50%, xanh ≥50%.${m==="lk"?" Thi đua = số nhóm thi đua dự kiến đạt ≥100% / tổng số nhóm thi đua.":""} Chạm một dòng để xem chi tiết.</p>`;
+  h += `<p class="note">Chỉ hiện ${D.dsnv.size?`${D.dsnv.size} nhân viên trong sheet DSNV`:"tất cả nhân viên (DSNV trống)"}${nv.hidden?` · ẩn ${nv.hidden} người ngoài DSNV`:""}. Target = target tháng chia đều cho nhân viên${m==="lk"?"":" và số ngày trong tháng"}. Chữ đỏ: thấp hơn trung bình nhân viên. Trả chậm (cột TỶ TRỌNG TRẢ CHẬM % trong sheet): đỏ đậm &lt;40%, đỏ &lt;50%, xanh ≥50%.${m==="lk"?" Thi đua = số nhóm thi đua dự kiến đạt ≥100% / tổng số nhóm thi đua.":""} Chạm một dòng để xem chi tiết.</p>`;
   return h;
 }
 function stCat(m,x){ const p = m==="lk" ? (x.dk??x.ht) : x.ht; return p==null?"r":p>=100?"g":p>=85?"o":"r" }
@@ -668,7 +668,7 @@ function kpiCards(lk, rt){
   const tline = tgt ? `<div class="kt"><div class="ktr"><span>Target <b>${fmt(tgt)}</b> · HT <b>${pct(ht,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,ht||0)}%"></i><em style="left:${Math.min(100,100/D.factor)}%"></em></div></div>` : "";
   const tday = tgt && D.days?.total ? tgt/D.days.total : null, htd = tday && rt?.dt!=null ? rt.dt/tday*100 : null;
   const dline = tday ? `<div class="kt"><div class="ktr"><span>Target ngày <b>${fmt(tday)}</b> · HT <b>${pct(htd,0)}</b></span></div><div class="kbar"><i style="width:${Math.min(100,htd||0)}%"></i></div></div>` : "";
-  const card = (cls, ic, label, o) => `<div class="kc ${cls}"><div class="kh"><span class="ki">${ic}</span>${label}</div><div class="kv">${fmt(o?.dt)}<small>tr</small></div><div class="ks"><span>Trả góp <b>${pct(o?.ptg,0)}</b></span>${cls==="a"&&dk!=null?`<span class="kdk">Dự kiến <b>${fmt(o?.dt*D.factor)}</b> tr · <b>${pct(dk,0)}</b></span>`:""}</div>${cls==="a"?tline:dline}</div>`;
+  const card = (cls, ic, label, o) => `<div class="kc ${cls}"><div class="kh"><span class="ki">${ic}</span>${label}</div><div class="kv">${fmt(o?.dt)}<small>tr</small></div><div class="ks"><span>Trả chậm <b>${pct(o?.ptg,0)}</b></span>${cls==="a"&&dk!=null?`<span class="kdk">Dự kiến <b>${fmt(o?.dt*D.factor)}</b> tr · <b>${pct(dk,0)}</b></span>`:""}</div>${cls==="a"?tline:dline}</div>`;
   return `<div class="kcs">${card("a",`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 18l5-6 4 3 7-9"/></svg>`,"DT lũy kế",lk)}${card("b",`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>`,"DT hôm nay",rt)}</div>`;
 }
 function empData(code){
