@@ -584,7 +584,7 @@ function vNV(){
   const htNV = r => tNV && r.dt!=null ? r.dt/tNV*100 : null;
   const lo=(v,a)=>v!=null&&a!=null&&v<a?' class="cr"':"";
   const tgC=v=>v==null?"":v<40?' class="cdr"':v<50?' class="cr"':' class="cg"';
-  const cols=[{k:"name",label:"Nhân viên",cls:"c nm",html:r=>`${esc(r.name)}`,get:r=>r.name},
+  const cols=[{k:"name",label:"Nhân viên",cls:"l nm",html:r=>`${esc(r.name)}`,get:r=>r.name},
     {k:"sl",label:"SL",cls:"c",html:r=>`<span${lo(r.sl,aSL)}>${fmt(r.sl)}</span>`,get:r=>r.sl},
     {k:"dt",label:"DT QĐ",cls:"c",html:r=>`<b${lo(r.dt,aDT)}>${fmt(r.dt)}</b>`,get:r=>r.dt},
     {k:"tgt",label:"Target",cls:"c",html:r=>fmt(tNV,0),get:()=>tNV},
