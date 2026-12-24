@@ -378,7 +378,7 @@ if(AUTO_POLL){
 }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!=="visible") return; try{ navigator.clearAppBadge?.() }catch{}
   if(AUTO_POLL && !S.loading && S.id && Date.now()-(S.lastPoll||0)>60e3) loadAll(true) });
-const PUSH_URL = "";  // địa chỉ Cloudflare Worker gửi thông báo đẩy
+const PUSH_URL = "https://stdash-push.lts-truongson.workers.dev";  // địa chỉ Cloudflare Worker gửi thông báo đẩy
 const u8 = s=>{ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)) };
 async function pushSub(on){
   if(!PUSH_URL) return "off";
@@ -387,6 +387,7 @@ async function pushSub(on){
   if(!on){ if(sub){ await fetch(PUSH_URL+"/unsubscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)}).catch(()=>{}); await sub.unsubscribe().catch(()=>{}) } return "off" }
   if(!sub){ const {key} = await (await fetch(PUSH_URL+"/vapid")).json(); sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:u8(key)}) }
   const r = await fetch(PUSH_URL+"/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)});
+  if(r.ok) fetch(PUSH_URL+"/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)}).catch(()=>{});
   return r.ok ? "ok" : "fail";
 }
 async function enableNotify(){
