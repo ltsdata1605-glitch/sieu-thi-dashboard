@@ -204,6 +204,7 @@ td.stc,th.stc{text-align:center!important}
 .upd{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#0a6bd6;background:rgba(10,132,255,.12);padding:4px 10px;border-radius:999px;margin:0 6px 4px 0;white-space:nowrap}.upd b{font-weight:800}.upd.rt{color:#1a8f42;background:rgba(48,209,88,.15)}.upd.stale{color:#fff;background:#e5322d;animation:updP 1.6s ease-in-out infinite}.updw{display:block;color:#e5322d;font-weight:600;font-size:12.5px;margin:2px 0 4px}.updr{display:block;color:var(--sub)}@keyframes updP{50%{box-shadow:0 0 0 5px rgba(229,50,45,.18)}}
 #newb{position:fixed;white-space:nowrap;width:max-content;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-140%);z-index:60;display:flex;align-items:center;gap:8px;max-width:92vw;padding:10px 14px;border:0;border-radius:16px;background:rgba(28,28,30,.92);color:#fff;font:inherit;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}#newb.on{transform:translate(-50%,0)}#newb i{font-style:normal;opacity:.6;margin-left:4px}
 table.tds thead th{background:light-dark(hsl(210 72% 85%),hsl(210 30% 26%));color:light-dark(#10335f,#dbe7ff)}table.tds tbody tr:nth-child(even) td{background:light-dark(hsl(210 60% 96%),hsl(210 20% 17%))}.export-root table.tds thead th{background:hsl(210 72% 85%);color:#10335f}.export-root table.tds tbody tr:nth-child(even) td{background:hsl(210 60% 96%)}
+tr.skg[style] td{background:light-dark(hsl(var(--gh) 70% 88%),hsl(var(--gh) 35% 24%))!important;color:light-dark(hsl(var(--gh) 60% 22%),hsl(var(--gh) 70% 88%))!important}.export-root tr.skg[style] td{background:hsl(var(--gh) 70% 88%)!important;color:hsl(var(--gh) 60% 22%)!important}
 </style>
 </head>
 <body>
@@ -452,6 +453,8 @@ function parseNG(rows){
     out.flat.push(o) }
   return out;
 }
+const SK_HUES=[210,150,30,280,345,190,50,250,120,0]; const skHueMap=new Map();
+function skHue(g){ g=g||"Khác"; if(!skHueMap.has(g)) skHueMap.set(g,SK_HUES[skHueMap.size%SK_HUES.length]); return skHueMap.get(g) }
 function parseNV(rows){
   rows = rows||[]; const h = findRow(rows, r=>r.some(x=>/MÃ NV/i.test(x||"")));
   const out = {title:(rows[0]||[])[0]||"", meta:snapshot(rows), items:[], hidden:0};
@@ -966,7 +969,7 @@ function vSK(){
   let ok=0, tot=0;
   const rows=sk.metrics.map(m=>{ const sv=skFmt(st.row[m.c]), rv=skFmt(m.region), a=skNum(sv), b=skNum(rv); const ev = a!=null&&b!=null&&/%|\//.test(sv+rv) ? (a>b) : null; if(ev!=null){ tot++; if(ev) ok++ } return {...m, sv, region:rv, ev} });
   let body="", g=null, i=0;
-  rows.forEach(r=>{ if(r.group!==g){ g=r.group; i=0; body+=`<tr class="skg"><td colspan="6">${esc(g||"Khác")}</td></tr>` } i++;
+  rows.forEach(r=>{ if(r.group!==g){ g=r.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="6">${esc(g||"Khác")}</td></tr>` } i++;
     body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(r.label)}</td><td class="c"><b${(()=>{const x=skNum(r.sv),y=skNum(r.region); return r.ev!=null&&x<y?' style="color:var(--red)"':""})()}>${esc(r.sv||"–")}</b></td><td class="c" style="color:var(--sub)">${esc(r.region||"–")}</td><td class="c">${(()=>{ const a=skNum(r.sv), b=skNum(r.region); if(a==null||b==null) return `<span style="color:var(--sub)">–</span>`; const d=a-b, u=/%/.test(r.sv)?"%":""; return `<b style="color:var(${d>0?"--green":d<0?"--red":"--sub"})">${d>0?"+":""}${fmt(d,0)}${u}</b>` })()}</td><td class="c">${r.ev==null?`<span style="color:var(--sub)">–</span>`:r.ev?`<b style="color:var(--green)">Đạt</b>`:`<b style="color:var(--red)">Không đạt</b>`}</td></tr>` });
   h += `<div class="card skh"><div class="skn">${esc(st.name)}</div><div class="skm">${[st.tinh,st.kenh,st.size,st.boss].filter(Boolean).map(esc).join(" · ")}</div><div class="sks"><span><b style="color:var(--green)">${ok}</b> đạt</span><span><b style="color:var(--red)">${tot-ok}</b> không đạt</span><span>trên <b>${tot}</b> chỉ số so với ${esc(sk.region)}</span></div></div>`;
   const bad=rows.filter(r=>r.ev===false).map(r=>{ const a=skNum(r.sv), b=skNum(r.region), cnt=/\//.test(r.sv); return {...r, gap:b-a, cnt} });
@@ -984,7 +987,7 @@ function vSKCompare(sk, list){
   const rv=m=>skFmt(m.region);
   const cnt=list.map(()=>[0,0]);
   let body="", g=null, i=0;
-  sk.metrics.forEach(m=>{ const b=skNum(rv(m)); if(m.group!==g){ g=m.group; i=0; body+=`<tr class="skg"><td colspan="${list.length+3}">${esc(g||"Khác")}</td></tr>` } i++;
+  sk.metrics.forEach(m=>{ const b=skNum(rv(m)); if(m.group!==g){ g=m.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="${list.length+3}">${esc(g||"Khác")}</td></tr>` } i++;
     body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(m.label)}</td>${list.map((st,k)=>{ const v=skFmt(st.row[m.c]), a=skNum(v); const cmp=a!=null&&b!=null&&/%|\//.test(v+rv(m)); if(cmp){ cnt[k][1]++; if(a>b) cnt[k][0]++ } return `<td class="c"><b${cmp&&a<b?' style="color:var(--red)"':""}>${esc(v||"–")}</b></td>` }).join("")}<td class="c" style="color:var(--sub)">${esc(rv(m)||"–")}</td></tr>` });
   let h = `<div class="skcmp">${list.map((st,k)=>`<div class="card"><div class="skcn">${esc(st.code)}</div><div class="skcs">${esc(String(st.short).split(" - ").pop())}</div><div class="skcv"><b style="color:var(--green)">${cnt[k][0]}</b>/${cnt[k][1]} đạt</div></div>`).join("")}</div>`;
   h += `<div class="tw"><table class="skt skx"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th>${list.map(st=>`<th class="c">${esc(st.code)}</th>`).join("")}<th class="c">${esc(sk.region)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
