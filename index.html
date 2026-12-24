@@ -206,6 +206,7 @@ td.stc,th.stc{text-align:center!important}
 table.tds thead th{background:light-dark(hsl(210 72% 85%),hsl(210 30% 26%));color:light-dark(#10335f,#dbe7ff)}table.tds tbody tr:nth-child(even) td{background:light-dark(hsl(210 60% 96%),hsl(210 20% 17%))}.export-root table.tds thead th{background:hsl(210 72% 85%);color:#10335f}.export-root table.tds tbody tr:nth-child(even) td{background:hsl(210 60% 96%)}
 tr.skg[style] td{background:light-dark(hsl(var(--gh) 70% 88%),hsl(var(--gh) 35% 24%))!important;color:light-dark(hsl(var(--gh) 60% 22%),hsl(var(--gh) 70% 88%))!important}.export-root tr.skg[style] td{background:hsl(var(--gh) 70% 88%)!important;color:hsl(var(--gh) 60% 22%)!important}
 table.stt td.nm.l,table.stt th.nm.l{text-align:left}
+.nk[style]{background:light-dark(hsl(var(--nh) 80% 97%),hsl(var(--nh) 25% 16%));box-shadow:inset 3px 0 0 hsl(var(--nh) 65% 50%)}.nk[style] .nkn{color:light-dark(hsl(var(--nh) 55% 35%),hsl(var(--nh) 70% 75%));font-weight:600}.nk[style] .nkv{color:light-dark(hsl(var(--nh) 65% 32%),hsl(var(--nh) 75% 72%))}.export-root .nk[style]{background:hsl(var(--nh) 80% 97%)}.export-root .nk[style] .nkn{color:hsl(var(--nh) 55% 35%)}.export-root .nk[style] .nkv{color:hsl(var(--nh) 65% 32%)}
 </style>
 </head>
 <body>
@@ -553,10 +554,10 @@ function colSheet(){
 const NG_KPI = [["7","iPhone"],["11","Phụ kiện Apple"],["5","Laptop"],["1","Smartphone"],["41","Sim DATA"],["19","Đồng hồ thời trang"],["14","Camera"],["12","Pin sạc dự phòng"],["18","Wearable"],["13","Tai nghe"],["17","Loa vi tính"],["38","Máy lọc nước"],["36","Dụng cụ nhà bếp"],["26","Tủ lạnh"],["20","Tivi"],["32","Máy lạnh"],["29","Máy giặt"],["30","Máy sấy lồng ngang"]];
 function ngKPI(ng){
   const kids = ng.flat.filter(o=>o.lvl===2);
-  const card = ([c,lb])=>{ const o = kids.find(x=>x.code===c) || kids.find(x=>x.name.toLowerCase()===lb.toLowerCase());
+  const card = ([c,lb],ci)=>{ const hu=SK_HUES[ci%SK_HUES.length]; const o = kids.find(x=>x.code===c) || kids.find(x=>x.name.toLowerCase()===lb.toLowerCase());
     if(!o) return `<div class="nk nk0"><div class="nkn">${esc(lb)}</div><div class="nkv">–</div><div class="nks">Chưa có dữ liệu</div></div>`;
     const cl = o.ssg==null?"":o.ssg>=0?"g":"r";
-    return `<div class="nk"><div class="nkn">${esc(o.name)}</div><div class="nkv">${fmt(o.sl)}</div><div class="nks"><span>SSG <b class="${cl}">${o.ssg==null?"–":o.ssg.toFixed(1)+"%"}</b></span><i> · </i><span>DT ${fmt(o.dt)}</span></div></div>` };
+    return `<div class="nk" style="--nh:${hu}"><div class="nkn">${esc(o.name)}</div><div class="nkv">${fmt(o.sl)}</div><div class="nks"><span>SSG <b class="${cl}">${o.ssg==null?"–":o.ssg.toFixed(1)+"%"}</b></span><i> · </i><span>DT ${fmt(o.dt)}</span></div></div>` };
   const open = S.ngKpiOpen!==false;
   return `<div class="sec" style="cursor:pointer" data-ngkpi>Nhóm hàng trọng điểm <span style="margin-left:auto;font-size:13px;color:var(--blue,#0a84ff);font-weight:600">${open?"Thu gọn":"Xem"}</span></div>${open?`<div class="nks-g">${NG_KPI.map(card).join("")}</div><p class="note" style="margin:-6px 0 14px">Số lớn: số lượng · SSG so cùng kỳ (xanh tăng, đỏ giảm) · DT QĐ triệu đồng.</p>`:""}`;
 }
