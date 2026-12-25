@@ -98,7 +98,7 @@ th.c,td.c{text-align:center}small.tdn{display:block;font-size:10.5px;color:var(-
 .ng .sub .r:last-child{border:0}
 .ng .sub .r span{font-variant-numeric:tabular-nums;text-align:right}
 .tw{background:var(--card);border-radius:var(--r);overflow-x:auto;overflow-y:hidden;margin:0 0 14px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;overscroll-behavior-y:auto;contain:paint;transform:translateZ(0)}
-html,body{overscroll-behavior:none}
+html.top,html.top body{overscroll-behavior:none}
 th,td{min-width:78px}
 td.nm,th.nm{width:124px;min-width:124px;max-width:124px;white-space:normal;line-height:1.3}
 td.nm:after,th.nm:after{content:"";position:absolute;top:0;right:-1px;bottom:0;width:1px;background:var(--line)}
@@ -1002,7 +1002,8 @@ function paintMeta(){
   el.innerHTML = `<span class="upd ${stale?"stale":rt?"rt":""}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${stale?"Dữ liệu cũ · ":""}Cập nhật ${esc(mt.label)} · <b>${esc(agoTx(age))}</b></span>${stale?`<span class="updw">${lkOld?`⚠️ Dữ liệu lũy kế cũ hơn 1 ngày so với hôm nay. Bấm làm mới hoặc kiểm tra sheet nguồn.`:"⚠️ Realtime đã quá 3 giờ chưa cập nhật — số liệu có thể không còn đúng. Bấm làm mới hoặc kiểm tra sheet nguồn."}</span>`:""}${rest?`<span class="updr">${esc(rest)}</span>`:""}`;
 }
 setInterval(paintMeta, 60000);
-document.addEventListener("wheel",e=>{ if(e.ctrlKey) return; const w=e.target.closest?.(".tw"); if(!w) return; const dx=Math.abs(e.deltaX), dy=Math.abs(e.deltaY); if(dy<=dx) return; const k=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1; scrollBy(0,e.deltaY*k); e.preventDefault() },{passive:false});
+try{ if(window.top===window) document.documentElement.classList.add("top") }catch{}
+document.addEventListener("wheel",e=>{ if(e.ctrlKey) return; const w=e.target.closest?.(".tw"); if(!w) return; const dx=Math.abs(e.deltaX), dy=Math.abs(e.deltaY); if(dy<=dx) return; const k=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1; const y0=scrollY; scrollBy({top:e.deltaY*k,behavior:"instant"}); if(scrollY!==y0) e.preventDefault() },{passive:false});
 function route(){ const t=(location.hash||"").slice(1); if(TABS[t]){ store.set("tab",t); return t } const l=store.get("tab","tong-quan"); return TABS[l]?l:"tong-quan" }
 function render(keepScroll){
   const t = route(); const y = scrollY;
