@@ -209,6 +209,7 @@ table.stt td.nm.l,table.stt th.nm.l{text-align:left}
 .nk[style] .nkn{color:light-dark(hsl(var(--nh) 55% 35%),hsl(var(--nh) 70% 75%));font-weight:600}.nk[style] .nkv{color:light-dark(hsl(var(--nh) 65% 32%),hsl(var(--nh) 75% 72%))}.export-root .nk[style] .nkn{color:hsl(var(--nh) 55% 35%)}.export-root .nk[style] .nkv{color:hsl(var(--nh) 65% 32%)}
 .export-root .nk{background:#fff}.export-root .nkn{line-height:1.3;min-height:2.6em}
 .skgr{display:flex;align-items:center;gap:8px}.skgr span{flex:1;min-width:0}.skgb{flex:none;border:0;background:transparent;color:inherit;padding:2px 4px;margin:-4px 0;display:grid;place-items:center;cursor:pointer;opacity:.8}.skgb:active{opacity:.4}
+.skcmp .card[style] .skcn{color:light-dark(hsl(var(--nh) 65% 32%),hsl(var(--nh) 75% 72%))}.skcmp .card[style] .skcs{color:light-dark(hsl(var(--nh) 55% 35%),hsl(var(--nh) 70% 75%));font-weight:600}.export-root .skcmp .card[style] .skcn{color:hsl(var(--nh) 65% 32%)}.export-root .skcmp .card[style] .skcs{color:hsl(var(--nh) 55% 35%)}table.skt thead th{background:light-dark(hsl(214 70% 46%),hsl(214 45% 32%))!important;color:#fff!important}.export-root table.skt thead th{background:hsl(214 70% 46%)!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -1022,7 +1023,7 @@ function vSKCompare(sk, list){
   let body="", g=null, i=0;
   sk.metrics.forEach(m=>{ const b=skNum(rv(m)); if(m.group!==g){ g=m.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="${list.length+3}"><div class="skgr"><span>${esc(g||"Khác")}</span><button class="skgb" data-skgshot aria-label="Xuất ảnh nhóm" title="Xuất ảnh nhóm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div></td></tr>` } i++;
     body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(m.label)}</td>${list.map((st,k)=>{ const v=skFmt(st.row[m.c]), a=skNum(v); const cmp=a!=null&&b!=null&&/%|\//.test(v+rv(m)); if(cmp){ cnt[k][1]++; if(a>b) cnt[k][0]++ } return `<td class="c"><b${cmp&&a<b?' style="color:var(--red)"':""}>${esc(v||"–")}</b></td>` }).join("")}<td class="c" style="color:var(--sub)">${esc(rv(m)||"–")}</td></tr>` });
-  let h = `<div class="skcmp">${list.map((st,k)=>`<div class="card"><div class="skcn">${esc(st.code)}</div><div class="skcs">${esc(String(st.short).split(" - ").pop())}</div><div class="skcv"><b style="color:var(--green)">${cnt[k][0]}</b>/${cnt[k][1]} đạt</div></div>`).join("")}</div>`;
+  let h = `<div class="skcmp">${list.map((st,k)=>`<div class="card" style="--nh:${SK_HUES[k%SK_HUES.length]}"><div class="skcn">${esc(st.code)}</div><div class="skcs">${esc(String(st.short).split(" - ").pop())}</div><div class="skcv"><b style="color:var(--green)">${cnt[k][0]}</b>/${cnt[k][1]} đạt</div></div>`).join("")}</div>`;
   h += `<div class="tw"><table class="skt skx"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th>${list.map(st=>`<th class="c">${esc(st.code)}</th>`).join("")}<th class="c">${esc(sk.region)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
   h += `<p class="note">Đang so sánh ${list.length} siêu thị. Số màu đỏ: thấp hơn ${esc(sk.region)}. "Đạt" trên thẻ = số chỉ số cao hơn vùng. Xoá mã kho 2 và 3 để quay lại xem chi tiết một siêu thị.</p>`;
   return h;
