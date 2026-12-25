@@ -751,7 +751,7 @@ async function nvBulk(){
   }
   const st=$("#bstat"), b=$("#btnBulkShare"); if(!st||!b) return;
   st.innerHTML=`<span class="ok">Đã tạo ${files.length} ảnh.</span>`; b.disabled=false; b.textContent=`Chia sẻ tất cả (${files.length} ảnh)`;
-  b.onclick=async()=>{ try{ if(navigator.canShare?.({files})){ await navigator.share({files,title:"Kết quả nhân viên"}); return } }catch(e){ if(e?.name==="AbortError") return }
+  b.onclick=async()=>{ try{ if(navigator.canShare?.({files})){ await navigator.share({files}); return } }catch(e){ if(e?.name==="AbortError") return }
     st.textContent="Đang lưu từng ảnh…"; for(const f of files){ await shareBlob(f,f.name,f.name); await new Promise(r=>setTimeout(r,350)) } st.innerHTML=`<span class="ok">Đã lưu ${files.length} ảnh.</span>` };
 }
 async function empShot(code, btn){
@@ -774,6 +774,9 @@ function settings(){
   <form id="fLink"><div class="field"><label for="sheetLink">Link Google Sheet</label><div class="clrw"><input id="sheetLink" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="https://docs.google.com/spreadsheets/d/${esc(S.id)}/edit"><button type="button" class="clrx" data-clr aria-label="Xoá liên kết" title="Xoá liên kết"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>
   <div class="field"><label for="skLink">Link Sức khoẻ siêu thị (SKST)</label><div class="clrw"><input id="skLink" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="https://docs.google.com/spreadsheets/d/${esc(S.skId)}/edit#gid=${esc(S.skGid||0)}"><button type="button" class="clrx" data-clr aria-label="Xoá liên kết" title="Xoá liên kết"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>
   <button class="btn" type="submit" style="width:100%">Lưu và tải dữ liệu</button></form>
+  <div class="sec" style="font-size:17px">Nhận xét nhân viên</div>
+  <div class="seg" role="group" style="margin:0 0 6px">${[["at","@ Mã NV"],["name","Tên rút gọn"]].map(([v,l])=>`<button type="button" data-tagm="${v}" aria-pressed="${store.get("tagMode","at")===v}">${l}</button>`).join("")}</div>
+  <p class="note" style="margin:0 0 12px">Cách ghi tên nhân viên khi copy nhận xét (Nhân viên, Thi đua NV). Ví dụ: <b>@7587</b> hoặc <b>N.T.Túy</b>. Nhận xét chỉ liệt kê TOP 5 và BOTTOM 15.</p>
   <div class="sec" style="font-size:17px">Thông báo dữ liệu mới</div>
   <button class="btn gray" id="btnNotify" type="button" style="width:100%">${store.get("notify",false)&&window.Notification?.permission==="granted"?"Tắt thông báo":"Bật thông báo"}</button>
   <p class="status" id="nstat"></p>
@@ -799,7 +802,7 @@ async function makeImage(inner, minW){
   finally{ root.remove() }
 }
 async function shareBlob(blob, fname, title){
-  try{ const f=new File([blob],fname,{type:"image/png"}); if(navigator.canShare?.({files:[f]})){ await navigator.share({files:[f],title}); return "ok" } }catch(e){ if(e?.name==="AbortError") return "cancel" }
+  try{ const f=new File([blob],fname,{type:"image/png"}); if(navigator.canShare?.({files:[f]})){ await navigator.share({files:[f]}); return "ok" } }catch(e){ if(e?.name==="AbortError") return "cancel" }
   let d=null; try{ d = window.claude?.use ? await window.claude.use("downloads") : null }catch{}
   if(!d){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); return "ok" }catch{ return "none" } }
   try{ await d.save({filename:fname,data:blob}); return "ok" }catch(e){ return e?.code==="declined"?"cancel":"fail" }
@@ -912,10 +915,15 @@ async function exportShot(){
     showShot(blob, `thi-dua-nv-${sel.replace(/[^\p{L}\p{N}]+/gu,"-").toLowerCase()}.png`, `Thi đua NV · ${sel}`, true);
   }catch(e){ if($("#btnShot")) render(true); alertBox(e.message||String(e)) }
 }
+function nvTag(r){
+  const code=String(r.code||"").trim(), full=r.full||D.dsnv.get(code)||"";
+  if(store.get("tagMode","at")==="name"){ const sn=shortName(full||String(r.name||"").replace(/^\s*\d+\s*-\s*/,"")); return sn||code }
+  return "@"+(code||r.name);
+}
 function nvComment(){
   const m=S.mode.nv, nv=D.nv[m]; const nNV=D.dsnv.size||nv.items.length||1;
   const T = D.target ? (m==="lk"?D.target:D.target/(D.days?.total||30)) : null, tNV = T ? T/nNV : null;
-  const tag = r => "@"+(r.code||r.name);
+  const tag = nvTag;
   const val = r => tNV&&r.dt!=null ? (r.dt/tNV*100)*(m==="lk"?D.factor:1) : null;
   const key = m==="lk"?"DK":"HT";
   let s = `📌 Doanh thu nhân viên · ${m==="lk"?"Lũy kế":"Hôm nay"}\n`;
@@ -924,7 +932,7 @@ function nvComment(){
   const good = nv.items.filter(r=>(val(r)??0)>=100).sort((a,b)=>val(b)-val(a)), bad = nv.items.filter(r=>(val(r)??0)<100).sort((a,b)=>(val(a)??0)-(val(b)??0));
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (${key} ≥100%):\n${top.map((r,i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào ${m==="lk"?"dự kiến ":""}đạt 100% target.\n\n`;
-  if(bad.length) s += `⚠️ Cảnh báo ${key} <100%:\n${bad.map(r=>`- ${tag(r)}`).join("\n")}\n\nCác bạn tập trung tăng tốc để về đích! 💪`;
+  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}${key} <100%:\n${bad.slice(0,15).map(r=>`- ${tag(r)}`).join("\n")}\n\nCác bạn tập trung tăng tốc để về đích! 💪`;
   else s += `🎉 Cả team đều ${m==="lk"?"dự kiến ":""}đạt target, giữ vững phong độ nhé!`;
   return s;
 }
@@ -946,7 +954,7 @@ function tdComment(pid){
   const p=D.td.progs.find(x=>x.id===pid); if(!p) return "";
   const u = p.unit==="SL"?"sp":"tr", f1=n=>fmt(n,Math.abs(n)<10?1:0);
   const left = Math.max(1,(D.days?.total||30)-(D.days?.done||0));
-  const tag = r => "@"+(r.code||r.name);
+  const tag = nvTag;
   const rs = D.td.rows.map(r=>({r,v:r.v[pid]})).filter(x=>x.v&&x.v.tg);
   const good = rs.filter(x=>(x.v.dk??0)>=100).sort((a,b)=>(b.v.dk??0)-(a.v.dk??0));
   const bad = rs.filter(x=>(x.v.dk??0)<100).sort((a,b)=>(a.v.dk??0)-(b.v.dk??0));
@@ -956,7 +964,7 @@ function tdComment(pid){
   s += "\n";
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (DK ≥100%):\n${top.map(({r},i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào dự kiến đạt 100%.\n\n`;
-  if(bad.length) s += `⚠️ Cảnh báo <100%:\n${bad.map(({r})=>`- ${tag(r)}`).join("\n")}\n\nCác bạn tập trung tăng tốc để về đích! 💪`;
+  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}<100%:\n${bad.slice(0,15).map(({r})=>`- ${tag(r)}`).join("\n")}\n\nCác bạn tập trung tăng tốc để về đích! 💪`;
   else s += `🎉 Cả team đều dự kiến đạt, giữ vững phong độ nhé!`;
   return s;
 }
@@ -1079,6 +1087,7 @@ function welcome(){ return `<div class="welcome"><h2>Kết nối dữ liệu</h2
 
 document.addEventListener("click", e=>{
   const t=e.target;
+  const tgm=t.closest("[data-tagm]"); if(tgm){ store.set("tagMode",tgm.dataset.tagm); document.querySelectorAll("[data-tagm]").forEach(b=>b.setAttribute("aria-pressed",b===tgm)); toast(tgm.dataset.tagm==="at"?"Nhận xét dùng @Mã NV":"Nhận xét dùng tên rút gọn"); return }
   const sg=t.closest("[data-seg]"); if(sg){ const n=sg.dataset.seg,v=sg.dataset.v; S.mode[n]=v; store.set("mode",S.mode); render(true); return }
   const na=t.closest("[data-ngall]"); if(na){ const ng=D.ng[S.mode.ng]; if(na.dataset.ngall==="1") ng.items.forEach(x=>S.ngOpen.add(x.name)); else S.ngOpen.clear(); render(true); return }
   if(t.closest("#btnNkShot")){ nkShot(t.closest("#btnNkShot")); return }
