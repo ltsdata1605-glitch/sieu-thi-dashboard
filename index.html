@@ -216,6 +216,8 @@ table.tdh tbody tr:nth-child(even) td{background:light-dark(hsl(210 60% 96%),hsl
 #view table:not(.tdt):not(.skt) thead th,.export-root table:not(.tdt):not(.skt) thead th{background:hsl(210 72% 85%);color:#10335f}@media (prefers-color-scheme:dark){#view table:not(.tdt):not(.skt) thead th{background:hsl(210 30% 26%);color:#dbe7ff}}
 #view table:not(.tdt):not(.skt) tbody tr:nth-child(even):not(.tot) td,.export-root table:not(.tdt):not(.skt) tbody tr:nth-child(even):not(.tot) td{background:hsl(210 60% 96%)}@media (prefers-color-scheme:dark){#view table:not(.tdt):not(.skt) tbody tr:nth-child(even):not(.tot) td{background:hsl(210 20% 17%)}}
 table:not(.tdt) tr.tot td,table:not(.tdt) tr.tot td.nm,table:not(.tdt) tr.tot td.sn{background:light-dark(hsl(42 95% 86%),hsl(38 45% 24%));color:light-dark(#5a3a00,#ffe7b0)}.export-root table:not(.tdt) tr.tot td{background:hsl(42 95% 86%);color:#5a3a00}
+.tile.tc .l{color:light-dark(hsl(280 45% 40%),hsl(280 60% 78%));font-weight:600}.tile.tc .v{color:light-dark(hsl(280 60% 34%),hsl(280 70% 78%))}.export-root .tile.tc .l{color:hsl(280 45% 40%)}.export-root .tile.tc .v{color:hsl(280 60% 34%)}.tqbar{display:flex;justify-content:flex-end;margin:-6px 0 6px}.export-root .tqexp .hero{box-shadow:none}.export-root .tqexp .tile,.export-root .tqexp .li{background:#f2f2f7}.export-root .tqexp .list{background:transparent}
+.export-root .tqexp .tw{overflow:visible;contain:none;transform:none}.export-root .tqexp table{width:100%;table-layout:fixed;font-size:12.5px}.export-root .tqexp table th,.export-root .tqexp table td{padding-left:6px;padding-right:6px;white-space:normal}.export-root .tqexp table .nm{width:30%;position:static}
 </style>
 </head>
 <body>
@@ -529,13 +531,14 @@ function vKPI(){
   const get = re => blk.items.find(x=>re.test(x.label));
   const dt=get(/^DT quy đổi$/i), dk=get(/DT dự kiến/i), ht=get(/% HT target/i), qt=get(/Quỹ thời gian|Thời gian làm việc/i);
   const tp = (String(blk.sub).match(/\((\d+)%\)/)||[])[1];
+  h += `<div class="tqbar"><button class="gbtn" id="btnTqShot" aria-label="Xuất ảnh trang Tổng quan" title="Xuất ảnh trang Tổng quan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div>`;
   h += `<section class="hero"><div><div class="lbl">Doanh thu quy đổi · ${m==="lk"?"lũy kế":"trong ngày"}</div><div class="big">${esc(dt?.value||"–")}<small>${esc(dt?.unit==="triệu đồng"?"tr":dt?.unit||"")}</small></div>
     <div class="row"><div>Dự kiến<b>${esc(dk?.value||"–")}</b></div><div>${esc(qt?.label||"Thời gian")}<b>${esc(qt?.value||"–")}</b></div></div>
     ${tp?`<div class="tbar" title="Tiến độ thời gian"><i style="width:${+tp}%"></i></div><div style="font-size:12px;opacity:.85;margin-top:4px">Đã qua ${tp}% ${m==="lk"?"quỹ thời gian tháng":"giờ làm việc"}</div>`:""}</div>
     ${ring(num(ht?.value), m==="lk"?"HT dự kiến":"HT ngày")}</section>`;
   const skip = new Set([dt,dk,ht,qt]);
-  const rest = blk.items.filter(x=>!skip.has(x) && !/khoản vay|LNQĐ/i.test(x.label) && x.value!=="-" && x.value!=="");
-  h += `<div class="tiles">${rest.map(x=>{ const n=num(x.value); const isP=/%/.test(x.value); const cls = isP ? (/^% HT/i.test(x.label)?tone(n):signT(n)) : ""; return `<div class="tile"><div class="l">${esc(x.label)}</div><div class="v ${cls}">${esc(x.value)}</div><div class="n">${esc(x.note)}</div></div>` }).join("")}</div>`;
+  const rest = blk.items.filter(x=>!skip.has(x) && !/khoản vay|LNQĐ|TB ?3 ?tháng/i.test(x.label) && x.value!=="-" && x.value!=="");
+  h += `<div class="tiles">${rest.map(x=>{ const n=num(x.value); const isP=/%/.test(x.value); const cls = isP ? (/^% HT/i.test(x.label)?tone(n):signT(n)) : ""; return `<div class="tile${isP?"":" tc"}"><div class="l">${esc(x.label)}</div><div class="v ${cls}">${esc(x.value)}</div><div class="n">${esc(x.note)}</div></div>` }).join("")}</div>`;
   const na = blk.items.filter(x=>!/khoản vay|LNQĐ/i.test(x.label) && (x.value==="-"||x.value===""));
   if(na.length) h += `<p class="note">Chưa có số: ${na.map(x=>esc(x.label)).join(" · ")}</p>`;
   // drill-down summaries
@@ -880,6 +883,16 @@ async function skShot(btn){
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
+async function tqShot(btn){
+  btn.disabled=true; btn.classList.add("spin");
+  try{
+    const v=$("#view").cloneNode(true); v.querySelectorAll(".tqbar,.sec a,svg.chev,.chev").forEach(e=>e.remove());
+    const m=S.mode.kpi, mt=($("#meta")?.innerText.split("\n").filter(Boolean)[0]||"").replace(/\s*·\s*$/,"");
+    const blob = await makeImage(`<div style="width:420px"><h3>Tổng quan · ${m==="lk"?"Lũy kế":"Realtime"}</h3><p>${esc(mt)}</p><div class="tqexp">${v.innerHTML}</div></div>`);
+    showShot(blob, `tong-quan-${m}.png`, "Tổng quan", true);
+  }catch(e){ alertBox(e.message||String(e)) }
+  finally{ btn.disabled=false; btn.classList.remove("spin") }
+}
 async function stShot(btn){
   btn.disabled=true; btn.classList.add("spin");
   try{
@@ -1094,6 +1107,7 @@ document.addEventListener("click", e=>{
   if(t.closest("[data-skgshot]")){ skgShot(t.closest("[data-skgshot]")); return }
   if(t.closest("#btnSkcShot")){ skcShot(t.closest("#btnSkcShot")); return }
   if(t.closest("#btnSkShot")){ skShot(t.closest("#btnSkShot")); return }
+  if(t.closest("#btnTqShot")){ tqShot(t.closest("#btnTqShot")); return }
   if(t.closest("#btnStShot")){ stShot(t.closest("#btnStShot")); return }
   if(t.closest("#btnNvCopy")){ nvCopy(); return }
   if(t.closest("#btnSkCopy")){ (async()=>{ if(S.skText&&await copyText(S.skText)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else toast("Không copy được") })(); return }
