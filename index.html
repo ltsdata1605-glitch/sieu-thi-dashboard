@@ -961,6 +961,10 @@ function metaTime(txt){
 function agoTx(ms){ const mi=Math.max(0,Math.round(ms/60000)); if(mi<1) return "vừa xong"; if(mi<60) return mi+" phút trước"; const h=Math.floor(mi/60), r=mi%60; if(h<24) return h+" giờ"+(r?" "+r+" phút":"")+" trước"; return Math.floor(h/24)+" ngày trước" }
 function paintMeta(){
   const el=$("#meta"); if(!el) return; const txt=S.metaSrc||""; const t=S.metaTab; const mt=metaTime(txt);
+  if(t==="skst"){ const m=txt.match(/Lũy kế đến\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if(m){ const d=new Date(+m[3],+m[2]-1,+m[1]); const now=new Date(); const today=new Date(now.getFullYear(),now.getMonth(),now.getDate()); const days=Math.round((today-d)/864e5); const old=days>1;
+      const rest=txt.replace(m[0],"").replace(/\s*·\s*$/,"").replace(/^\s*·\s*/,"").replace(/·\s*·/g,"·").trim();
+      el.innerHTML = `<span class="upd ${old?"stale":""}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>${old?"Dữ liệu cũ · ":""}Lũy kế đến ${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3]}${days>0?` · <b>${days} ngày trước</b>`:days===0?" · <b>hôm nay</b>":""}</span>${old?`<span class="updw">⚠️ Dữ liệu sức khoẻ siêu thị cũ hơn 1 ngày so với hôm nay. Kiểm tra lại sheet SKST.</span>`:""}${rest?`<span class="updr">${esc(rest)}</span>`:""}`; return } }
   if(!mt){ el.textContent = txt || " "; return }
   const mk={"tong-quan":"kpi","nganh-hang":"ng","nhan-vien":"nv","thi-dua-st":"st"}[t]; const rt = mk && S.mode[mk]==="rt";
   const age=Date.now()-mt.d.getTime(); const stale = rt && age>3*3600e3;
