@@ -211,6 +211,8 @@ table.stt td.nm.l,table.stt th.nm.l{text-align:left}
 .skgr{display:flex;align-items:center;gap:8px}.skgr span{flex:1;min-width:0}.skgb{flex:none;border:0;background:transparent;color:inherit;padding:2px 4px;margin:-4px 0;display:grid;place-items:center;cursor:pointer;opacity:.8}.skgb:active{opacity:.4}
 .skcmp .card[style] .skcn{color:light-dark(hsl(var(--nh) 65% 32%),hsl(var(--nh) 75% 72%))}.skcmp .card[style] .skcs{color:light-dark(hsl(var(--nh) 55% 35%),hsl(var(--nh) 70% 75%));font-weight:600}.export-root .skcmp .card[style] .skcn{color:hsl(var(--nh) 65% 32%)}.export-root .skcmp .card[style] .skcs{color:hsl(var(--nh) 55% 35%)}table.skt thead th{background:light-dark(hsl(214 70% 46%),hsl(214 45% 32%))!important;color:#fff!important}.export-root table.skt thead th{background:hsl(214 70% 46%)!important;color:#fff!important}
 .clrw{position:relative}.clrw input{padding-right:38px!important}.clrx{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:light-dark(#c7c7cc,#636366);padding:6px;display:grid;place-items:center;cursor:pointer}.clrx:active{opacity:.5}.clrw input:placeholder-shown+.clrx{display:none}
+table.tdh thead th{background:light-dark(hsl(210 72% 85%),hsl(210 30% 26%))!important;color:light-dark(#10335f,#dbe7ff)!important}.export-root table.tdh thead th{background:hsl(210 72% 85%)!important;color:#10335f!important}
+table.tdh tbody tr:nth-child(even) td{background:light-dark(hsl(210 60% 96%),hsl(210 20% 17%))}.export-root table.tdh tbody tr:nth-child(even) td{background:hsl(210 60% 96%)}
 </style>
 </head>
 <body>
@@ -578,7 +580,7 @@ function vNG(){
   const tr = r => `<tr class="${r.lvl===2?"kid":"par"}" ${r.lvl===1?`data-ngrow="${esc(r.name)}"`:""}>${cols.map(c=>`<td class="${c.cls||""}">${cell(c,r)}</td>`).join("")}</tr>`;
   const totRow = ng.total ? `<tr class="tot">${cols.map(c=>`<td class="${c.cls||""}">${c.k==="name"?"TỔNG":(c.html?c.html(ng.total):esc(c.fmt(ng.total[c.k])))}</td>`).join("")}</tr>` : "";
   const body = totRow + sortRows(ng.items,"ng",cols).map(p=>tr(p)+(S.ngOpen.has(p.name)?sortRows(p.kids,"ng",cols).map(tr).join(""):"")).join("");
-  h += `<div class="tw"><table><thead>${head}</thead><tbody>${body||`<tr><td class="empty" colspan="${cols.length}">Không có dữ liệu</td></tr>`}</tbody></table></div>`;
+  h += `<div class="tw"><table class="tdh"><thead>${head}</thead><tbody>${body||`<tr><td class="empty" colspan="${cols.length}">Không có dữ liệu</td></tr>`}</tbody></table></div>`;
   return h + `<p class="note">Bấm tiêu đề cột để sắp xếp. Đơn vị: triệu đồng.</p>`;
 }
 function vNV(){
