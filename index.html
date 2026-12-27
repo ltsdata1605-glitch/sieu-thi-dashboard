@@ -932,7 +932,7 @@ function nvComment(){
   const good = nv.items.filter(r=>(val(r)??0)>=100).sort((a,b)=>val(b)-val(a)), bad = nv.items.filter(r=>(val(r)??0)<100).sort((a,b)=>(val(a)??0)-(val(b)??0));
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (${key} ≥100%):\n${top.map((r,i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào ${m==="lk"?"dự kiến ":""}đạt 100% target.\n\n`;
-  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}${key} <100%:\n${bad.slice(0,15).map(r=>`- ${tag(r)}`).join("\n")}\n\nCác bạn tập trung tăng tốc để về đích! 💪`;
+  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}${key} <100%:\n${bad.slice(0,15).map(r=>`- ${tag(r)}`).join("\n")}`;
   else s += `🎉 Cả team đều ${m==="lk"?"dự kiến ":""}đạt target, giữ vững phong độ nhé!`;
   return s;
 }
@@ -944,7 +944,7 @@ function stComment(){
   const nm = x => stName(x.name);
   let s = `📌 Thi đua siêu thị · ${m==="lk"?"Lũy kế":"Hôm nay"}\nĐạt ${good.length}/${has.length} chương trình (${key} ≥100%)\n\n`;
   s += good.length ? `👏 Ghi nhận ${good.length} nhóm đang làm tốt:\n${good.map((x,i)=>`${i+1}. ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}\n\n` : `👏 Chưa có nhóm nào ${m==="lk"?"dự kiến ":""}đạt 100%.\n\n`;
-  if(bad.length) s += `⚠️ Cảnh báo ${key} <100%:\n${bad.map(x=>`- ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}\n\nCả team tập trung tăng tốc các nhóm trên để về đích! 💪`;
+  if(bad.length) s += `⚠️ Cảnh báo ${key} <100%:\n${bad.map(x=>`- ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}`;
   else s += `🎉 Tất cả chương trình đều ${m==="lk"?"dự kiến ":""}đạt, giữ vững phong độ nhé!`;
   return s;
 }
@@ -964,7 +964,7 @@ function tdComment(pid){
   s += "\n";
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (DK ≥100%):\n${top.map(({r},i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào dự kiến đạt 100%.\n\n`;
-  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}<100%:\n${bad.slice(0,15).map(({r})=>`- ${tag(r)}`).join("\n")}\n\nCác bạn tập trung tăng tốc để về đích! 💪`;
+  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}<100%:\n${bad.slice(0,15).map(({r})=>`- ${tag(r)}`).join("\n")}`;
   else s += `🎉 Cả team đều dự kiến đạt, giữ vững phong độ nhé!`;
   return s;
 }
