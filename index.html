@@ -933,7 +933,7 @@ function nvComment(){
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (${key} ≥100%):\n${top.map((r,i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào ${m==="lk"?"dự kiến ":""}đạt 100% target.\n\n`;
   if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}${key} <100%:\n${bad.slice(0,15).map(r=>`- ${tag(r)}`).join("\n")}`;
-  else s += `🎉 Cả team đều ${m==="lk"?"dự kiến ":""}đạt target, giữ vững phong độ nhé!`;
+  else s += `🎉 Cả team đều ${m==="lk"?"dự kiến ":""}đạt target.`;
   return s;
 }
 function stComment(){
@@ -945,7 +945,7 @@ function stComment(){
   let s = `📌 Thi đua siêu thị · ${m==="lk"?"Lũy kế":"Hôm nay"}\nĐạt ${good.length}/${has.length} chương trình (${key} ≥100%)\n\n`;
   s += good.length ? `👏 Ghi nhận ${good.length} nhóm đang làm tốt:\n${good.map((x,i)=>`${i+1}. ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}\n\n` : `👏 Chưa có nhóm nào ${m==="lk"?"dự kiến ":""}đạt 100%.\n\n`;
   if(bad.length) s += `⚠️ Cảnh báo ${key} <100%:\n${bad.map(x=>`- ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}`;
-  else s += `🎉 Tất cả chương trình đều ${m==="lk"?"dự kiến ":""}đạt, giữ vững phong độ nhé!`;
+  else s += `🎉 Tất cả chương trình đều ${m==="lk"?"dự kiến ":""}đạt.`;
   return s;
 }
 async function stCopy(){ const txt=stComment(); if(await copyText(txt)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else openSheet(`<div class="grab"></div><div class="sh"><h2>Nhận xét</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p class="note">Không copy tự động được — chạm giữ để chọn và copy.</p><textarea readonly style="width:100%;height:50vh;font-size:14px;border-radius:12px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${esc(txt)}</textarea>`) }
@@ -965,7 +965,7 @@ function tdComment(pid){
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (DK ≥100%):\n${top.map(({r},i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào dự kiến đạt 100%.\n\n`;
   if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}<100%:\n${bad.slice(0,15).map(({r})=>`- ${tag(r)}`).join("\n")}`;
-  else s += `🎉 Cả team đều dự kiến đạt, giữ vững phong độ nhé!`;
+  else s += `🎉 Cả team đều dự kiến đạt.`;
   return s;
 }
 function toast(msg){ let t=$("#toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); document.body.appendChild(t) } t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),2200) }
