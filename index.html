@@ -735,30 +735,30 @@ const empFile = (code,e)=>`nv-${code}-${shortName(e.name).replace(/[^\p{L}\p{N}]
 async function nvBulk(){
   const codes=[...new Set([...document.querySelectorAll("#view tr[data-emp]")].map(r=>r.dataset.emp))];
   if(!codes.length){ toast("Không có nhân viên nào trong danh sách"); return }
-  let stop=false; const files=[];
+  let stop=false; const files=[], txtAll=nvComment();
   openSheet(`<div class="grab"></div><div class="sh"><h2>Xuất ảnh hàng loạt</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div>
     <p class="status" id="bstat">Đang tạo 0/${codes.length} ảnh…</p><div class="bprog"><i id="bbar"></i></div>
     <div class="bgrid" id="bgrid"></div>
     <button class="btn" id="btnBulkShare" style="width:100%;margin-top:12px" disabled>Chia sẻ tất cả</button>
-    <p class="note" style="margin:6px 0">Ảnh xuất theo đúng danh sách và thứ tự đang hiển thị trong bảng (lọc/tìm trước để xuất một nhóm). Chạm vào từng ảnh để chia sẻ riêng.</p>`);
+    <p class="note" style="margin:6px 0">Ảnh xuất theo đúng danh sách và thứ tự đang hiển thị trong bảng (lọc/tìm trước để xuất một nhóm). Chạm vào từng ảnh để chia sẻ riêng. Nhận xét được copy sẵn khi chia sẻ, chỉ cần dán.</p>`);
   const sheetEl=$("#sheet"); const obs=()=>{ if(!$("#bgrid")) stop=true };
   for(let i=0;i<codes.length && !stop;i++){
     try{ const {e,html}=empHTML(codes[i]); const blob=await makeImage(html,420); const f=new File([blob],empFile(codes[i],e),{type:"image/png"}); files.push(f);
       const g=$("#bgrid"); if(!g){ stop=true; break }
-      const u=URL.createObjectURL(blob); const d=document.createElement("button"); d.className="bitem"; d.innerHTML=`<img src="${u}" alt=""><span>${esc(shortName(e.name))}</span>`; d.onclick=()=>shareBlob(blob,f.name,e.name); g.appendChild(d);
+      const u=URL.createObjectURL(blob); const d=document.createElement("button"); d.className="bitem"; d.innerHTML=`<img src="${u}" alt=""><span>${esc(shortName(e.name))}</span>`; const txt=empComment(codes[i],e); d.onclick=async()=>{ await autoCopy(txt)?.p; shareBlob(blob,f.name,e.name) }; g.appendChild(d);
     }catch(err){ console.warn(err) }
     const st=$("#bstat"); if(st){ st.textContent=`Đang tạo ${i+1}/${codes.length} ảnh…`; $("#bbar").style.width=((i+1)/codes.length*100)+"%" } obs();
   }
   const st=$("#bstat"), b=$("#btnBulkShare"); if(!st||!b) return;
   st.innerHTML=`<span class="ok">Đã tạo ${files.length} ảnh.</span>`; b.disabled=false; b.textContent=`Chia sẻ tất cả (${files.length} ảnh)`;
-  b.onclick=async()=>{ try{ if(navigator.canShare?.({files})){ await navigator.share({files}); return } }catch(e){ if(e?.name==="AbortError") return }
+  b.onclick=async()=>{ await autoCopy(txtAll)?.p; try{ if(navigator.canShare?.({files})){ await navigator.share({files}); return } }catch(e){ if(e?.name==="AbortError") return }
     st.textContent="Đang lưu từng ảnh…"; for(const f of files){ await shareBlob(f,f.name,f.name); await new Promise(r=>setTimeout(r,350)) } st.innerHTML=`<span class="ok">Đã lưu ${files.length} ảnh.</span>` };
 }
 async function empShot(code, btn){
-  const e = empData(code); btn.disabled=true; const old=btn.innerHTML; btn.textContent="Đang tạo ảnh…";
+  const e = empData(code), cp=autoCopy(empComment(code,e)); btn.disabled=true; const old=btn.innerHTML; btn.textContent="Đang tạo ảnh…";
   try{
     const blob = await makeImage(empHTML(code).html, 420);
-    showShot(blob, empFile(code,e), `Kết quả ${e.name}`, true);
+    showShot(blob, empFile(code,e), `Kết quả ${e.name}`, true, cp);
   }catch(err){ alertBox(err.message||String(err)) }
   finally{ btn.disabled=false; btn.innerHTML=old }
 }
@@ -776,7 +776,7 @@ function settings(){
   <button class="btn" type="submit" style="width:100%">Lưu và tải dữ liệu</button></form>
   <div class="sec" style="font-size:17px">Nhận xét nhân viên</div>
   <div class="seg" role="group" style="margin:0 0 6px">${[["at","@ Mã NV"],["name","Tên rút gọn"]].map(([v,l])=>`<button type="button" data-tagm="${v}" aria-pressed="${store.get("tagMode","at")===v}">${l}</button>`).join("")}</div>
-  <p class="note" style="margin:0 0 12px">Cách ghi tên nhân viên khi copy nhận xét (Nhân viên, Thi đua NV). Ví dụ: <b>@7587</b> hoặc <b>N.T.Túy</b>. Nhận xét chỉ liệt kê TOP 5 và BOTTOM 15.</p>
+  <p class="note" style="margin:0 0 12px">Cách ghi tên nhân viên khi copy nhận xét (Nhân viên, Thi đua NV). Khi xuất ảnh, nhận xét được copy sẵn, chỉ cần dán. Ví dụ: <b>@7587</b> hoặc <b>N.T.Túy</b>. Nhận xét chỉ liệt kê TOP 5 và BOTTOM 15.</p>
   <div class="sec" style="font-size:17px">Thông báo dữ liệu mới</div>
   <button class="btn gray" id="btnNotify" type="button" style="width:100%">${store.get("notify",false)&&window.Notification?.permission==="granted"?"Tắt thông báo":"Bật thông báo"}</button>
   <p class="status" id="nstat"></p>
@@ -807,15 +807,30 @@ async function shareBlob(blob, fname, title){
   if(!d){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); return "ok" }catch{ return "none" } }
   try{ await d.save({filename:fname,data:blob}); return "ok" }catch(e){ return e?.code==="declined"?"cancel":"fail" }
 }
-function showShot(blob, fname, title, auto){
+/* Copy nhận xét ngay trong cú chạm "Xuất ảnh" (iOS chỉ cho ghi clipboard khi vừa chạm), trước khi dựng ảnh. */
+function autoCopy(txt){
+  if(!txt) return null;
+  const c={txt,done:false}, cp=copyText(txt).then(ok=>{ c.done=ok; if(ok) toast("Đã copy nhận xét — gửi ảnh xong chỉ cần dán") });
+  c.p=Promise.race([cp,new Promise(r=>setTimeout(r,800))]); // clipboard treo thì ảnh vẫn hiện
+  return c;
+}
+function showCopied(c){
+  const el=$("#cstat"); if(!el||!c) return;
+  if(c.done){ el.innerHTML=`<span class="ok">✓ Đã copy sẵn nhận xét — gửi ảnh xong chỉ cần dán.</span>`; return }
+  el.innerHTML=`<button class="btn gray" type="button" style="width:100%">Copy nhận xét</button>`;
+  el.firstChild.onclick=async()=>{ c.done=await copyText(c.txt); if(c.done) showCopied(c); else copyFail(c.txt) };
+}
+function copyFail(txt){ openSheet(`<div class="grab"></div><div class="sh"><h2>Nhận xét</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p class="note">Không copy tự động được — chạm giữ để chọn và copy.</p><textarea readonly style="width:100%;height:50vh;font-size:14px;border-radius:12px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${esc(txt)}</textarea>`) }
+async function showShot(blob, fname, title, auto, cp){
+  if(cp) await cp.p;
   const url = URL.createObjectURL(blob);
   openSheet(`<div class="grab"></div><div class="sh"><h2>${esc(title)}</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div>
-    <div class="shot"><img src="${url}" alt="${esc(title)}"></div>
+    ${cp?`<p class="status" id="cstat" style="margin:0 0 10px"></p>`:""}<div class="shot"><img src="${url}" alt="${esc(title)}"></div>
     <button class="btn" id="btnShare" style="width:100%;margin-top:12px">Chia sẻ ảnh (Zalo, LINE…)</button><p class="status" id="sstat"></p>
     <p class="note" style="margin:6px 0">Nếu không thấy bảng chia sẻ: nhấn giữ ảnh → “Chia sẻ” hoặc “Lưu vào Ảnh”.</p>`);
   const go = async ()=>{ $("#sstat").textContent="Đang mở bảng chia sẻ…"; const r = await shareBlob(blob,fname,title); const st=$("#sstat"); if(!st) return;
     st.innerHTML = r==="ok" ? `<span class="ok">Đã mở bảng chia sẻ.</span>` : r==="cancel" ? "Đã huỷ." : "Không mở được bảng chia sẻ ở đây — nhấn giữ ảnh để chia sẻ."; };
-  $("#btnShare").addEventListener("click", go);
+  $("#btnShare").addEventListener("click", go); showCopied(cp);
   if(auto) go();
 }
 async function ngShot(btn){
@@ -829,6 +844,7 @@ async function ngShot(btn){
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
 async function nvShot(btn){
+  const cp=autoCopy(nvComment());
   btn.disabled=true; btn.classList.add("spin");
   try{
     const m=S.mode.nv, nv=D.nv[m], tb=document.querySelector("#view .tw table"); const lbl=m==="lk"?"Lũy kế":"Realtime";
@@ -836,17 +852,17 @@ async function nvShot(btn){
     const cw={stt:28,name:128,sl:42,dt:54,tgt:56,ht:46,dkn:50,ptg:52,tdr:52};
     let tbl=""; if(tb){ const t=tb.cloneNode(true); t.classList.add("nvx"); const ks=[...t.querySelectorAll("thead th")].map(th=>th.dataset.k||"stt"); const cg=document.createElement("colgroup"); ks.forEach(k=>{const c=document.createElement("col"); c.style.width=(cw[k]||50)+"px"; cg.appendChild(c)}); t.insertBefore(cg,t.firstChild); tbl=t.outerHTML }
     const blob = await makeImage(`<div style="width:${W}px"><h3>Doanh thu nhân viên · ${lbl}</h3><p>${esc(shortMeta(nv.meta))} · Đơn vị: triệu đồng · Đỏ: dưới trung bình</p>${kc?`<div style="margin-bottom:14px">${kc.outerHTML}</div>`:""}${tbl}</div>`);
-    showShot(blob, `nhan-vien-${m}.png`, `Nhân viên · ${lbl}`, true);
+    showShot(blob, `nhan-vien-${m}.png`, `Nhân viên · ${lbl}`, true, cp);
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
 async function skcShot(btn){
   const card=document.querySelector("#view .skc"); if(!card) return;
-  btn.disabled=true; btn.classList.add("spin");
+  const cp=autoCopy(S.skText); btn.disabled=true; btn.classList.add("spin");
   try{
     const st=S.sk.stores.find(x=>x.code===S.skCode); const c=card.cloneNode(true); c.querySelectorAll(".skbt").forEach(e=>e.remove());
     const blob = await makeImage(`<div style="width:380px"><h3 style="font-size:19px">Nhận xét SKST · ${esc(st?st.code:"")}</h3><p>${esc(st?String(st.short).split(" - ").pop():"")} · ${esc(S.sk.date?("Lũy kế đến "+S.sk.date):"")}</p>${c.outerHTML}</div>`);
-    showShot(blob, `nhan-xet-skst-${S.skCode}.png`, "Nhận xét SKST", true);
+    showShot(blob, `nhan-xet-skst-${S.skCode}.png`, "Nhận xét SKST", true, cp);
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
@@ -862,6 +878,7 @@ async function nkShot(btn){
 }
 async function skgShot(btn){
   const tr=btn.closest("tr"), tb=btn.closest("table"); if(!tr||!tb) return;
+  const cp=autoCopy(S.skGrp?.[btn.dataset.skgshot]);
   btn.disabled=true;
   try{
     const rows=[tr]; let n=tr.nextElementSibling; while(n && !n.classList.contains("skg")){ rows.push(n); n=n.nextElementSibling }
@@ -871,18 +888,19 @@ async function skgShot(btn){
     const names=codes.map(c=>{const st=sk.stores.find(x=>x.code===c); return st?st.code+" - "+String(st.short).split(" - ").pop():c}).join(" · ");
     const grp=tr.innerText.trim();
     const fl=!cmp&&S.skF&&S.skF!=="all"?(S.skF==="ok"?" · Đạt":" · Không đạt"):""; const blob = await makeImage(`<div class="skx-exp" style="width:${cmp?560:520}px"><h3>${esc(grp)}${fl}</h3><p>${esc(names)} · so với ${esc(sk.region)}${sk.date?" · Lũy kế đến "+esc(sk.date):""}</p>${t.outerHTML}</div>`);
-    showShot(blob, `skst-${codes.join("-")}-${grp.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g,"-").slice(0,30)}.png`, grp, true);
+    showShot(blob, `skst-${codes.join("-")}-${grp.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g,"-").slice(0,30)}.png`, grp, true, cp);
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false }
 }
 async function skShot(btn){
   const tb=document.querySelector("#view table.skt"); if(!tb){ toast("Nhập mã kho trước khi xuất ảnh"); return }
+  const cp=autoCopy(S.skText);
   btn.disabled=true; btn.classList.add("spin");
   try{
     const head=document.querySelector("#view .skh, #view .skcmp"); const sk=S.sk;
     const codes=[...document.querySelectorAll("#view table.skt thead th")].length>6;
     const blob = await makeImage(`<div class="skx-exp" style="width:${codes?560:520}px"><h3>Sức khoẻ siêu thị · so với ${esc(sk.region)}${!codes&&S.skF&&S.skF!=="all"?(S.skF==="ok"?" · Đạt":" · Không đạt"):""}</h3><p>${esc([sk.title,sk.date&&("Lũy kế đến "+sk.date)].filter(Boolean).join(" · "))}</p>${head?`<div style="margin-bottom:12px">${head.outerHTML}</div>`:""}${tb.outerHTML.replace(/<button class="skgb"[\s\S]*?<\/button>/g,"")}</div>`);
-    showShot(blob, `skst-${[S.skCode,S.skCode2,S.skCode3].filter(Boolean).join("-")}.png`, "Sức khoẻ siêu thị", true);
+    showShot(blob, `skst-${[S.skCode,S.skCode2,S.skCode3].filter(Boolean).join("-")}.png`, "Sức khoẻ siêu thị", true, cp);
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
@@ -897,22 +915,23 @@ async function tqShot(btn){
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
 async function stShot(btn){
+  const cp=autoCopy(stComment());
   btn.disabled=true; btn.classList.add("spin");
   try{
     const m=S.mode.st, st=D.st[m], tb=document.querySelector("#view .tw table"); const lbl=m==="lk"?"Lũy kế tháng":"Realtime hôm nay";
     const f={all:"",g:" · Đạt",o:" · Cận đích",r:" · Chưa đạt"}[S.stFilter]||"";
     const blob = await makeImage(`<h3>Thi đua siêu thị · ${lbl}${f}</h3><p>${esc(shortMeta(st.meta))}${m==="lk"?` · Tiến độ thời gian ${pct(100/D.factor,0)}`:""}</p>${tb?tb.outerHTML:""}`);
-    showShot(blob, `thi-dua-st-${m}.png`, `Thi đua siêu thị · ${lbl}`, true);
+    showShot(blob, `thi-dua-st-${m}.png`, `Thi đua siêu thị · ${lbl}`, true, cp);
   }catch(e){ alertBox(e.message||String(e)) }
   finally{ btn.disabled=false; btn.classList.remove("spin") }
 }
 async function exportShot(){
-  const btn=$("#btnShot"); btn.disabled=true; btn.textContent="Đang tạo ảnh…";
+  const btn=$("#btnShot"), progs=tdSelection(); const cp=autoCopy(progs.length===1?tdComment(progs[0].id):tdSumComment(progs)); btn.disabled=true; btn.textContent="Đang tạo ảnh…";
   try{
-    const progs=tdSelection(); const sel = S.tdProg ? (progs.length===1?progs[0].short:`${progs.length} chương trình`) : (S.tdGroup==="__all"?"Tất cả nhóm":S.tdGroup);
+    const sel = S.tdProg ? (progs.length===1?progs[0].short:`${progs.length} chương trình`) : (S.tdGroup==="__all"?"Tất cả nhóm":S.tdGroup);
     const blob = await makeImage(`<h3>Thi đua nhân viên · ${esc(sel)}</h3><p>${esc(D.td.title)} · ${esc(shortMeta(D.td.meta))} · Tiến độ thời gian ${pct(100/D.factor,0)}</p>${tdTableHTML(progs,true)}`);
     if($("#btnShot")) render(true);
-    showShot(blob, `thi-dua-nv-${sel.replace(/[^\p{L}\p{N}]+/gu,"-").toLowerCase()}.png`, `Thi đua NV · ${sel}`, true);
+    showShot(blob, `thi-dua-nv-${sel.replace(/[^\p{L}\p{N}]+/gu,"-").toLowerCase()}.png`, `Thi đua NV · ${sel}`, true, cp);
   }catch(e){ if($("#btnShot")) render(true); alertBox(e.message||String(e)) }
 }
 function nvTag(r){
@@ -933,7 +952,7 @@ function nvComment(){
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (${key} ≥100%):\n${top.map((r,i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào ${m==="lk"?"dự kiến ":""}đạt 100% target.\n\n`;
   if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}${key} <100%:\n${bad.slice(0,15).map(r=>`- ${tag(r)}`).join("\n")}`;
-  else s += `🎉 Cả team đều ${m==="lk"?"dự kiến ":""}đạt target.`;
+  else if(top.length) s += `🎉 Cả team đều ${m==="lk"?"dự kiến ":""}đạt target.`;
   return s;
 }
 function stComment(){
@@ -945,11 +964,11 @@ function stComment(){
   let s = `📌 Thi đua siêu thị · ${m==="lk"?"Lũy kế":"Hôm nay"}\nĐạt ${good.length}/${has.length} chương trình (${key} ≥100%)\n\n`;
   s += good.length ? `👏 Ghi nhận ${good.length} nhóm đang làm tốt:\n${good.map((x,i)=>`${i+1}. ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}\n\n` : `👏 Chưa có nhóm nào ${m==="lk"?"dự kiến ":""}đạt 100%.\n\n`;
   if(bad.length) s += `⚠️ Cảnh báo ${key} <100%:\n${bad.map(x=>`- ${nm(x)} – ${key} ${pct(val(x),0)}`).join("\n")}`;
-  else s += `🎉 Tất cả chương trình đều ${m==="lk"?"dự kiến ":""}đạt.`;
+  else if(good.length) s += `🎉 Tất cả chương trình đều ${m==="lk"?"dự kiến ":""}đạt.`;
   return s;
 }
-async function stCopy(){ const txt=stComment(); if(await copyText(txt)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else openSheet(`<div class="grab"></div><div class="sh"><h2>Nhận xét</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p class="note">Không copy tự động được — chạm giữ để chọn và copy.</p><textarea readonly style="width:100%;height:50vh;font-size:14px;border-radius:12px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${esc(txt)}</textarea>`) }
-async function nvCopy(){ const txt=nvComment(); if(await copyText(txt)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else openSheet(`<div class="grab"></div><div class="sh"><h2>Nhận xét</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p class="note">Không copy tự động được — chạm giữ để chọn và copy.</p><textarea readonly style="width:100%;height:50vh;font-size:14px;border-radius:12px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${esc(txt)}</textarea>`) }
+async function stCopy(){ const txt=stComment(); if(await copyText(txt)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else copyFail(txt) }
+async function nvCopy(){ const txt=nvComment(); if(await copyText(txt)) toast("Đã copy nhận xét — dán vào Zalo/LINE"); else copyFail(txt) }
 function tdComment(pid){
   const p=D.td.progs.find(x=>x.id===pid); if(!p) return "";
   const u = p.unit==="SL"?"sp":"tr", f1=n=>fmt(n,Math.abs(n)<10?1:0);
@@ -961,12 +980,34 @@ function tdComment(pid){
   const t = D.td.total?.v?.[pid];
   let s = `📌 Thi đua ${p.short}${p.unit?` (${p.unit})`:""}\n`;
   if(t) s += `TH ${fmt(t.th,0)}/${fmt(t.tg,0)} · HT ${pct(t.ht,0)} · DK ${pct(t.dk,0)}\n`;
+  if(!rs.length) return s+"\nChương trình chưa có target theo từng nhân viên.";
   s += "\n";
   const top = good.slice(0,5);
   s += top.length ? `👏 Ghi nhận TOP ${top.length} xuất sắc (DK ≥100%):\n${top.map(({r},i)=>`${i+1}. ${tag(r)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào dự kiến đạt 100%.\n\n`;
   if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}<100%:\n${bad.slice(0,15).map(({r})=>`- ${tag(r)}`).join("\n")}`;
-  else s += `🎉 Cả team đều dự kiến đạt.`;
+  else if(top.length) s += `🎉 Cả team đều dự kiến đạt.`;
   return s;
+}
+/* Nhiều chương trình trong 1 ảnh: tóm tắt theo số nhóm đạt của từng NV (đúng cột "Thi đua" trên ảnh). */
+function tdSumComment(progs){
+  if(!progs.length) return "";
+  const rs = D.td.rows.map(r=>{ const vs=progs.map(p=>r.v[p.id]).filter(v=>v&&v.tg), g=vs.filter(v=>v.dk!=null&&v.dk>=100).length; return {r,g,t:vs.length,q:vs.length?g/vs.length:0} }).filter(x=>x.t);
+  const good = rs.filter(x=>x.q>=.5).sort((a,b)=>b.q-a.q||b.g-a.g), bad = rs.filter(x=>x.q<.5).sort((a,b)=>a.q-b.q||b.t-a.t);
+  const tv = progs.map(p=>D.td.total?.v?.[p.id]).filter(v=>v&&v.tg), line = x=>`${nvTag(x.r)} – ${x.g}/${x.t}`;
+  const grp = S.tdGroup==="__all" ? "" : ` · ${S.tdGroup.replace(/^NHÓM\s*/i,"Nhóm ")}`;
+  let s = `📌 Thi đua nhân viên${grp} · ${progs.length} chương trình\n`;
+  if(tv.length) s += `Siêu thị dự kiến đạt ${tv.filter(v=>v.dk!=null&&v.dk>=100).length}/${tv.length} chương trình\n`;
+  const top = good.slice(0,5);
+  s += "\n" + (top.length ? `👏 Ghi nhận TOP ${top.length} (số nhóm DK ≥100%):\n${top.map((x,i)=>`${i+1}. ${line(x)}`).join("\n")}\n\n` : `👏 Chưa có bạn nào dự kiến đạt từ nửa số nhóm.\n\n`);
+  if(bad.length) s += `⚠️ Cảnh báo ${bad.length>15?"BOTTOM 15 ":""}đạt dưới nửa số nhóm:\n${bad.slice(0,15).map(x=>`- ${line(x)}`).join("\n")}`;
+  else if(top.length) s += `🎉 Cả team đều dự kiến đạt từ nửa số nhóm trở lên.`;
+  return s;
+}
+/* Lấy đúng phần "Nhận xét tự động" trên ảnh nhân viên, đổi sang chữ thường để dán. */
+function empComment(code, e){
+  const d=document.createElement("div"); d.innerHTML=empNotes(e); if(!d.firstChild) return "";
+  const li=[...d.querySelectorAll("li")].map(x=>"- "+x.textContent.trim());
+  return `📌 Thi đua cá nhân · ${nvTag({code,full:splitName(e.name).name})}\n\n` + (li.length ? `⚠️ ${li.length} nhóm dự kiến dưới 100%:\n${li.join("\n")}` : `🎉 ${d.querySelector("p").textContent}`);
 }
 function toast(msg){ let t=$("#toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); document.body.appendChild(t) } t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),2200) }
 async function copyText(txt){
@@ -976,7 +1017,7 @@ async function copyText(txt){
 async function tdCopy(pid){
   const txt=tdComment(pid); if(!txt) return;
   if(await copyText(txt)) toast("Đã copy nhận xét — dán vào Zalo/LINE");
-  else openSheet(`<div class="grab"></div><div class="sh"><h2>Nhận xét</h2><button class="gbtn" data-close aria-label="Đóng">✕</button></div><p class="note">Không copy tự động được — chạm giữ để chọn và copy.</p><textarea readonly style="width:100%;height:50vh;font-size:14px;border-radius:12px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${esc(txt)}</textarea>`);
+  else copyFail(txt);
 }
 function ngFilterSheet(){
   const ng=D.ng[S.mode.ng]; const sel=S.ngSel?new Set(S.ngSel):null;
@@ -1042,7 +1083,7 @@ function render(keepScroll){
   if(keepScroll) scrollTo(0,y);
 }
 function vSK(){
-  const sk=S.sk; let h="";
+  const sk=S.sk; let h=""; S.skText=""; S.skGrp={};
   if(S.errors["SKST"]) h+=`<div class="card empty">Không đọc được sheet SKST: ${esc(S.errors["SKST"])}</div>`;
   if(!sk) return h||(S.loading?`<div class="skel"></div><div class="skel"></div>`:`<div class="card empty">Không tìm thấy bảng SKST.</div>`);
   h += `<form class="srow" id="skForm" autocomplete="off"><label class="search"><input id="skq" data-skk="skCode" type="search" autocomplete="off" placeholder="Mã/tên 1" value="${esc(S.skCode)}"></label><label class="search sk2"><input id="skq2" data-skk="skCode2" type="search" autocomplete="off" placeholder="Mã/tên 2" value="${esc(S.skCode2)}"></label><label class="search sk2"><input id="skq3" data-skk="skCode3" type="search" autocomplete="off" placeholder="Mã/tên 3" value="${esc(S.skCode3)}"></label><button class="gbtn" id="btnSkShot" type="button" aria-label="Xuất ảnh và chia sẻ" title="Xuất ảnh và chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></form><div id="skSug" class="sksug" hidden></div>`;
@@ -1057,7 +1098,7 @@ function vSK(){
   let body="", g=null, i=0;
   if(S.skF===undefined) S.skF=store.get("skF","all");
   const fRows = S.skF==="ok" ? rows.filter(r=>r.ev===true) : S.skF==="bad" ? rows.filter(r=>r.ev===false) : rows;
-  fRows.forEach(r=>{ if(r.group!==g){ g=r.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="6"><div class="skgr"><span>${esc(g||"Khác")}</span><button class="skgb" data-skgshot aria-label="Xuất ảnh nhóm" title="Xuất ảnh nhóm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div></td></tr>` } i++;
+  fRows.forEach(r=>{ if(r.group!==g){ g=r.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="6"><div class="skgr"><span>${esc(g||"Khác")}</span><button class="skgb" data-skgshot="${esc(g)}" aria-label="Xuất ảnh nhóm" title="Xuất ảnh nhóm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div></td></tr>` } i++;
     body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(r.label)}</td><td class="c"><b${(()=>{const x=skNum(r.sv),y=skNum(r.region); return r.ev!=null&&x<y?' style="color:var(--red)"':""})()}>${esc(r.sv||"–")}</b></td><td class="c" style="color:var(--sub)">${esc(r.region||"–")}</td><td class="c">${(()=>{ const a=skNum(r.sv), b=skNum(r.region); if(a==null||b==null) return `<span style="color:var(--sub)">–</span>`; const d=a-b, u=/%/.test(r.sv)?"%":""; return `<b style="color:var(${d>0?"--green":d<0?"--red":"--sub"})">${d>0?"+":""}${fmt(d,0)}${u}</b>` })()}</td><td class="c">${r.ev==null?`<span style="color:var(--sub)">–</span>`:r.ev?`<b style="color:var(--green)">Đạt</b>`:`<b style="color:var(--red)">Không đạt</b>`}</td></tr>` });
   h += `<div class="card skh"><div class="skn">${esc(st.name)}</div><div class="skm">${[st.tinh,st.kenh,st.size,st.boss].filter(Boolean).map(esc).join(" · ")}</div><div class="sks"><span><b style="color:var(--green)">${ok}</b> đạt</span><span><b style="color:var(--red)">${tot-ok}</b> không đạt</span><span>trên <b>${tot}</b> chỉ số so với ${esc(sk.region)}</span></div></div>`;
   const bad=rows.filter(r=>r.ev===false).map(r=>{ const a=skNum(r.sv), b=skNum(r.region), cnt=/\//.test(r.sv); return {...r, gap:b-a, cnt} });
@@ -1065,8 +1106,10 @@ function vSK(){
     const AC=/(?<![\p{L}])(ict|ce|ssg|dtqđ|dtqd|bh|mwg|mln|psdp|nlmt|sim|top|s\.l)(?![\p{L}])/giu; const lbl=t=>(t.charAt(0)+t.slice(1).toLowerCase()).replace(AC,m=>m.toUpperCase());
     const u=r=>r.cnt?" nhóm":"%"; const line=r=>`<li><b>${esc(lbl(r.label))}</b>: ${esc(r.sv)} / vùng ${esc(r.region)} · ${r.gap>0?`thiếu <b style="color:var(--red)">${fmt(r.gap,0)}${u(r)}</b>`:"bằng vùng"} → cần <b>+${fmt(r.gap+1,0)}${u(r)}</b></li>`;
     h += `<div class="card skc"><div class="skch"><span>⚠️ ${bad.length} chỉ số chưa đạt so với ${esc(sk.region)}</span><span class="skbt"><button class="gbtn" id="btnSkcShot" aria-label="Xuất ảnh nhận xét" title="Xuất ảnh nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button><button class="gbtn" id="btnSkCopy" aria-label="Copy nhận xét" title="Copy nhận xét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></span></div>${grp.map(g=>{ const it=bad.filter(r=>r.group===g).sort((x,y)=>y.gap-x.gap); return `<div class="skcg">${esc(lbl(g||"Khác"))} <span>(${it.length})</span></div><ol>${it.map(line).join("")}</ol>` }).join("")}</div>`;
-    S.skText = `📌 SKST ${st.name}\nĐạt ${ok}/${tot} chỉ số so với ${sk.region}\n\n⚠️ ${bad.length} chỉ số chưa đạt:\n` + grp.map(g=>`\n▸ ${lbl(g||"Khác")}\n`+bad.filter(r=>r.group===g).sort((x,y)=>y.gap-x.gap).map((r,k)=>`${k+1}. ${lbl(r.label)}: ${r.sv} / vùng ${r.region} → cần +${fmt(r.gap+1,0)}${r.cnt?" nhóm":"%"}`).join("\n")).join("\n") + `\n\nCả team tập trung cải thiện các chỉ số trên để vượt vùng! 💪`;
-  } else { S.skText=""; h += `<div class="card skc"><div class="skch"><span>🎉 Tất cả chỉ số đều cao hơn ${esc(sk.region)}</span></div></div>` }
+    const sorted=g=>bad.filter(r=>r.group===g).sort((x,y)=>y.gap-x.gap), txt=(r,k)=>`${k+1}. ${lbl(r.label)}: ${r.sv} / vùng ${r.region} → cần +${fmt(r.gap+1,0)}${r.cnt?" nhóm":"%"}`;
+    grp.forEach(g=>{ const ev=rows.filter(r=>r.group===g&&r.ev!=null), it=sorted(g); S.skGrp[g]=`📌 SKST ${st.name}\n${lbl(g||"Khác")}: đạt ${ev.length-it.length}/${ev.length} chỉ số so với ${sk.region}\n\n⚠️ ${it.length} chỉ số chưa đạt:\n${it.map(txt).join("\n")}` });
+    S.skText = `📌 SKST ${st.name}\nĐạt ${ok}/${tot} chỉ số so với ${sk.region}\n\n⚠️ ${bad.length} chỉ số chưa đạt:\n` + grp.map(g=>`\n▸ ${lbl(g||"Khác")}\n`+sorted(g).map(txt).join("\n")).join("\n") + `\n\nCả team tập trung cải thiện các chỉ số trên để vượt vùng! 💪`;
+  } else { h += `<div class="card skc"><div class="skch"><span>🎉 Tất cả chỉ số đều cao hơn ${esc(sk.region)}</span></div></div>` }
   h += `<div class="chips" style="margin:0 0 10px">${[["all","Tất cả",rows.length],["ok","Đạt",ok],["bad","Không đạt",tot-ok]].map(([v,l,n])=>`<button class="chip" data-skf="${v}" aria-pressed="${S.skF===v}">${l}<span class="c">${n}</span></button>`).join("")}</div>`;
   h += `<div class="tw"><table class="skt"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th><th class="c">Siêu thị</th><th class="c">${esc(sk.region)}</th><th class="c">+/- Vùng</th><th class="c">Đánh giá</th></tr></thead><tbody>${body}</tbody></table></div>`;
   h += `<p class="note">Đạt khi chỉ số của siêu thị cao hơn ${esc(sk.region)}. Chỉ số không có số liệu vùng (giờ công, xếp hạng, TOP/BOTTOM…) không đánh giá.</p>`;
@@ -1076,7 +1119,7 @@ function vSKCompare(sk, list){
   const rv=m=>skFmt(m.region);
   const cnt=list.map(()=>[0,0]);
   let body="", g=null, i=0;
-  sk.metrics.forEach(m=>{ const b=skNum(rv(m)); if(m.group!==g){ g=m.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="${list.length+3}"><div class="skgr"><span>${esc(g||"Khác")}</span><button class="skgb" data-skgshot aria-label="Xuất ảnh nhóm" title="Xuất ảnh nhóm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div></td></tr>` } i++;
+  sk.metrics.forEach(m=>{ const b=skNum(rv(m)); if(m.group!==g){ g=m.group; i=0; body+=`<tr class="skg" style="--gh:${skHue(g)}"><td colspan="${list.length+3}"><div class="skgr"><span>${esc(g||"Khác")}</span><button class="skgb" data-skgshot="${esc(g)}" aria-label="Xuất ảnh nhóm" title="Xuất ảnh nhóm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button></div></td></tr>` } i++;
     body+=`<tr><td class="c skn">${i}</td><td class="l nm">${esc(m.label)}</td>${list.map((st,k)=>{ const v=skFmt(st.row[m.c]), a=skNum(v); const cmp=a!=null&&b!=null&&/%|\//.test(v+rv(m)); if(cmp){ cnt[k][1]++; if(a>b) cnt[k][0]++ } return `<td class="c"><b${cmp&&a<b?' style="color:var(--red)"':""}>${esc(v||"–")}</b></td>` }).join("")}<td class="c" style="color:var(--sub)">${esc(rv(m)||"–")}</td></tr>` });
   let h = `<div class="skcmp">${list.map((st,k)=>`<div class="card" style="--nh:${SK_HUES[k%SK_HUES.length]}"><div class="skcn">${esc(st.code)}</div><div class="skcs">${esc(String(st.short).split(" - ").pop())}</div><div class="skcv"><b style="color:var(--green)">${cnt[k][0]}</b>/${cnt[k][1]} đạt</div></div>`).join("")}</div>`;
   h += `<div class="tw"><table class="skt skx"><thead><tr><th class="c skn">#</th><th class="l nm">Chỉ số</th>${list.map(st=>`<th class="c">${esc(st.code)}</th>`).join("")}<th class="c">${esc(sk.region)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
